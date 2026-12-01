@@ -1,8 +1,5 @@
 import SwiftUI
 import PreferansEngine
-#if canImport(AuthenticationServices)
-import AuthenticationServices
-#endif
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -30,12 +27,14 @@ public struct LobbyView: View {
 
     private enum Sheet: Identifiable {
         case settings
+        case club
         case conventionLegend
         case gameSummary(OnlineGameSummary)
 
         var id: String {
             switch self {
             case .settings: return "settings"
+            case .club: return "club"
             case .conventionLegend: return "conventionLegend"
             case let .gameSummary(game): return "gameSummary:\(game.id)"
             }
@@ -45,16 +44,24 @@ public struct LobbyView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    @StateObject var viewModel = LobbyViewModel()
+    @StateObject var viewModel: LobbyViewModel
     @StateObject private var gameLibrary = OnlineGameLibrary()
     @StateObject var publicLobby = PublicTableLobby()
     @State private var activeSheet: Sheet?
     @State private var showingWatchBotsConfirm = false
     @State private var showingTableOptions = false
     @State private var didRunOnlineHarness = false
-    @State var appleSignInNonce: String?
+    @State private var needsInitialClubRoute: Bool
 
-    public init() {}
+    public init(startInClub: Bool = false) {
+        _viewModel = StateObject(wrappedValue: LobbyViewModel())
+        _needsInitialClubRoute = State(initialValue: startInClub)
+    }
+
+    init(viewModel: LobbyViewModel, startInClub: Bool) {
+        _viewModel = StateObject(wrappedValue: viewModel)
+        _needsInitialClubRoute = State(initialValue: startInClub)
+    }
 
     /// Re-fetches "Your games" whenever the player switches into online mode or
     /// their account changes. Returning from a finished/left game re-creates the
@@ -93,7 +100,7 @@ public struct LobbyView: View {
         if usesTwoRegionLobby {
             AnyLayout(HStackLayout(alignment: .top, spacing: 32))
         } else {
-            AnyLayout(VStackLayout(spacing: 18))
+            AnyLayout(VStackLayout(spacing: 12))
         }
     }
 
@@ -146,8 +153,17 @@ public struct LobbyView: View {
             .sheet(item: $activeSheet) { sheet in
                 switch sheet {
                 case .settings:
-                    SettingsScreen {
+                    SettingsScreen(viewModel: viewModel) {
                         try await viewModel.deleteRegisteredOnlineAccount()
+                    }
+                case .club:
+                    NavigationStack {
+                        ClubOfferScreen(viewModel: viewModel)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { activeSheet = nil }
+                            }
+                        }
                     }
                 case .conventionLegend:
                     ConventionLegendSheet(initialVariant: viewModel.onlineVariant)
@@ -169,13 +185,11 @@ public struct LobbyView: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(UIIdentifiers.appRoot)
         .onAppear {
+            if needsInitialClubRoute {
+                needsInitialClubRoute = false
+                activeSheet = .club
+            }
             runOnlineHarnessIfNeeded()
-        }
-        .onOpenURL { url in
-            viewModel.handleInviteURL(url)
-        }
-        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-            if let url = activity.webpageURL { viewModel.handleInviteURL(url) }
         }
     }
 
@@ -219,7 +233,7 @@ public struct LobbyView: View {
                     .frame(maxWidth: usesTabletLobby ? 620 : .infinity)
             }
             .padding(.horizontal, usesTabletLobby ? 36 : 18)
-            .padding(.top, usesTabletLobby ? 44 : 18)
+            .padding(.top, usesTabletLobby ? 44 : 8)
             .padding(.bottom, 24)
             .frame(maxWidth: usesTabletLobby ? 1080 : 560)
             .frame(maxWidth: .infinity)
@@ -234,6 +248,7 @@ public struct LobbyView: View {
         .themeNavigationChrome()
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if viewModel.lobbyMode == .local { localStartBar }
+            else if showsOnlineCreateBar { onlineCreateBar }
         }
         .task(id: onlineGamesRefreshKey) {
             guard viewModel.lobbyMode == .online else { return }
@@ -244,7 +259,7 @@ public struct LobbyView: View {
     }
 
     private var lobbyNavigationRegion: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: usesTabletLobby ? 18 : 10) {
             hero
             modeSegment
 
@@ -266,16 +281,18 @@ public struct LobbyView: View {
     }
 
     private var lobbyModeRegion: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: usesTabletLobby ? 18 : 12) {
             if viewModel.lobbyMode == .local {
                 localTableCard
             } else {
-                LobbyYourGamesSection(
-                    viewModel: viewModel,
-                    gameLibrary: gameLibrary,
-                    onSelectFinishedGame: { activeSheet = .gameSummary($0) }
-                )
                 onlineSetupCard
+                if viewModel.onlineIntent == .findTable && viewModel.onlineAccountSessionToken != nil {
+                    LobbyYourGamesSection(
+                        viewModel: viewModel,
+                        gameLibrary: gameLibrary,
+                        onSelectFinishedGame: { activeSheet = .gameSummary($0) }
+                    )
+                }
             }
             if let infoText = viewModel.infoText {
                 Label(infoText, systemImage: "checkmark.seal.fill")
@@ -285,7 +302,7 @@ public struct LobbyView: View {
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier(UIIdentifiers.lobbyInfo)
             }
-            if let errorText = viewModel.errorText {
+            if let errorText = viewModel.errorText, !showsOnlineCreateBar {
                 Text(errorText)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(theme.error)
@@ -302,24 +319,28 @@ public struct LobbyView: View {
     /// convention naming used to dominate this spot; it now lives as a quiet
     /// footer link so the hero leads with "what do you want to do" instead.
     private var hero: some View {
-        VStack(spacing: 4) {
+        let layout = usesTabletLobby
+            ? AnyLayout(VStackLayout(spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 10))
+        let badgeSize: CGFloat = usesTabletLobby ? 78 : 40
+        return layout {
             ZStack {
                 Circle()
                     .fill(theme.accent.opacity(0.16))
-                    .frame(width: 78, height: 78)
+                    .frame(width: badgeSize, height: badgeSize)
                     .overlay(
                         Circle().strokeBorder(theme.accent.opacity(0.45), lineWidth: 0.75)
                     )
                 Image(systemName: "suit.spade.fill")
-                    .font(.system(size: 36))
+                    .font(.system(size: usesTabletLobby ? 36 : 20))
                     .foregroundStyle(theme.accentStrong)
             }
             Text("Preferans")
-                .font(.system(.largeTitle, design: theme.style.titleDesign, weight: .bold))
+                .font(.system(usesTabletLobby ? .largeTitle : .title, design: theme.style.titleDesign, weight: .bold))
                 .foregroundStyle(theme.textPrimary)
                 .accessibilityIdentifier(UIIdentifiers.lobbyTitle)
         }
-        .padding(.top, 12)
+        .padding(.top, usesTabletLobby ? 12 : 2)
         .padding(.bottom, 2)
     }
 
@@ -417,7 +438,7 @@ public struct LobbyView: View {
 
     private var localTableCard: some View {
         card(title: "At this table", icon: "person.3.fill") {
-            VStack(spacing: 14) {
+            VStack(spacing: usesTabletLobby ? 14 : 8) {
                 botCountStepper
 
                 VStack(spacing: 8) {
@@ -509,7 +530,8 @@ public struct LobbyView: View {
             .accessibilityLabel("Add bot")
             .accessibilityIdentifier(UIIdentifiers.lobbyAddBot)
         }
-        .padding(10)
+        .padding(.horizontal, 10)
+        .padding(.vertical, usesTabletLobby ? 10 : 3)
         .background(theme.shade.opacity(0.22), in: RoundedRectangle(cornerRadius: 10))
     }
 
@@ -553,7 +575,7 @@ public struct LobbyView: View {
                         .foregroundStyle(theme.accent.opacity(0.9))
                     }
                     .accessibilityLabel("Bot profile")
-                    .accessibilityValue("\(profile.temperament.rawValue), \(profile.difficulty.rawValue)")
+                    .accessibilityValue(Text("\(Text(profile.temperament.label)), \(Text(profile.difficulty.label))"))
                     .accessibilityIdentifier(UIIdentifiers.lobbyBotProfile(index: index))
                 }
             }
@@ -576,7 +598,8 @@ public struct LobbyView: View {
                     .background(theme.shade.opacity(0.30), in: Capsule())
             }
         }
-        .padding(10)
+        .padding(.horizontal, 10)
+        .padding(.vertical, usesTabletLobby ? 10 : 7)
         .background(theme.shade.opacity(0.22), in: RoundedRectangle(cornerRadius: 10))
     }
 

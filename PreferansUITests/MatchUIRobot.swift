@@ -326,10 +326,8 @@ final class MatchUIRobot {
 
     // MARK: - Internal helpers
 
-    /// iPad renders every auction/contract option in a regular-width grid.
-    /// iPhone uses a lazy horizontal rail, so a high bid may not exist in the
-    /// accessibility tree until the rail has been scrolled. Keep that
-    /// device-specific navigation here rather than leaking it into scenarios.
+    /// Bids scroll on all devices; contract choices may use an iPad grid.
+    /// Reveal a choice before tapping rather than coupling scenarios to layout.
     private func tapChoiceButton(id: String, descriptor: String) {
         let button = app.buttons[id]
         let compactRail = app.descendants(matching: .any)

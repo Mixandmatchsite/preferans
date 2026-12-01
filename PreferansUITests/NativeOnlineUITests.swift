@@ -43,6 +43,8 @@ class NativeOnlineUITests: XCTestCase {
         try registerNativeGuest(in: app, name: "QA Native Host")
         print("[native-online] create through the app")
         app.buttons["online.createTable"].tap()
+        XCTAssertFalse(app.textFields[UIIdentifiers.onlineJoinRoomCode].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["online.publicTables"].exists)
         let privateTable = app.buttons["Invite only"]
         try reveal(privateTable, in: app)
         privateTable.tap()
@@ -223,7 +225,8 @@ class NativeOnlineUITests: XCTestCase {
         try reveal(createSettings, in: app)
         createSettings.tap()
         let create = app.buttons[UIIdentifiers.onlineCreateRoom]
-        try reveal(create, in: app)
+        try require(create.waitForExistence(timeout: 3) && create.isHittable,
+                    "The create action must be reachable without scrolling")
         try require(create.label.contains("Open public table"), "Discovery must lead to public, not invite-only creation")
         create.tap()
         let codeElement = app.staticTexts[UIIdentifiers.onlineRoomCode]
@@ -269,6 +272,8 @@ class NativeOnlineUITests: XCTestCase {
         field.typeText(name + "\n")
         guest.tap()
         try require(guest.waitForNonExistence(timeout: 3))
+        try require(app.buttons["online.findTable"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.textFields[UIIdentifiers.onlineDisplayNameField].exists)
         capture(app, "native-account-registered")
     }
 

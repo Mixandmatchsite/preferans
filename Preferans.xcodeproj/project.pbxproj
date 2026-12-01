@@ -49,6 +49,8 @@
 		B0000000000000000000C31A /* RoomParticipantRoster.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000C31B /* RoomParticipantRoster.swift */; };
 		B0000000000000000000C31C /* RoomDurabilityBarrier.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000C31D /* RoomDurabilityBarrier.swift */; };
 		B0000000000000000000C31E /* RoomRetryBackoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000C31F /* RoomRetryBackoff.swift */; };
+		B0000000000000000000C700 /* ClubMembership.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000C701 /* ClubMembership.swift */; };
+		B0000000000000000000C702 /* ClubAccessCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000C703 /* ClubAccessCard.swift */; };
 		B0000000000000000000C320 /* AdvancePresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000C321 /* AdvancePresentation.swift */; };
 		B0000000000000000000C322 /* RoomHostLiveness.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000C323 /* RoomHostLiveness.swift */; };
 		B0000000000000000000C324 /* RoomStateReportBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000C325 /* RoomStateReportBuilder.swift */; };
@@ -90,6 +92,7 @@
 		E0000000000000000000A047 /* FullGameUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000A046 /* FullGameUITests.swift */; };
 		E0000000000000000000A049 /* RedesignScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000A048 /* RedesignScreenshotTests.swift */; };
 		E0000000000000000000A04B /* AccessibilityContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000A04A /* AccessibilityContractTests.swift */; };
+		E0000000000000000000C401 /* PreferansClub.storekit in Resources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000C400 /* PreferansClub.storekit */; };
 		E0000000000000000000AFA0 /* OnlineWaitingRoomUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000AFA1 /* OnlineWaitingRoomUITests.swift */; };
 		E0000000000000000000AFB0 /* OnlineScreensScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000AFB1 /* OnlineScreensScreenshotTests.swift */; };
 		C0DE00000000000000000002 /* OnlineCommandOutbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000001 /* OnlineCommandOutbox.swift */; };
@@ -192,6 +195,8 @@
 		B0000000000000000000C31B /* RoomParticipantRoster.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Online/RoomParticipantRoster.swift; sourceTree = "<group>"; };
 		B0000000000000000000C31D /* RoomDurabilityBarrier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Online/RoomDurabilityBarrier.swift; sourceTree = "<group>"; };
 		B0000000000000000000C31F /* RoomRetryBackoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Online/RoomRetryBackoff.swift; sourceTree = "<group>"; };
+		B0000000000000000000C701 /* ClubMembership.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Online/ClubMembership.swift; sourceTree = "<group>"; };
+		B0000000000000000000C703 /* ClubAccessCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/ClubAccessCard.swift; sourceTree = "<group>"; };
 		B0000000000000000000C321 /* AdvancePresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Support/AdvancePresentation.swift; sourceTree = "<group>"; };
 		B0000000000000000000C323 /* RoomHostLiveness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Online/RoomHostLiveness.swift; sourceTree = "<group>"; };
 		B0000000000000000000C325 /* RoomStateReportBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Online/RoomStateReportBuilder.swift; sourceTree = "<group>"; };
@@ -209,6 +214,7 @@
 		E0000000000000000000A046 /* FullGameUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullGameUITests.swift; sourceTree = "<group>"; };
 		E0000000000000000000A048 /* RedesignScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignScreenshotTests.swift; sourceTree = "<group>"; };
 		E0000000000000000000A04A /* AccessibilityContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityContractTests.swift; sourceTree = "<group>"; };
+		E0000000000000000000C400 /* PreferansClub.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = PreferansClub.storekit; sourceTree = "<group>"; };
 		E0000000000000000000AFA1 /* OnlineWaitingRoomUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineWaitingRoomUITests.swift; sourceTree = "<group>"; };
 		E0000000000000000000AFB1 /* OnlineScreensScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineScreensScreenshotTests.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000001 /* OnlineCommandOutbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Online/OnlineCommandOutbox.swift; sourceTree = "<group>"; };
@@ -271,6 +277,8 @@
 				B0000000000000000000C31B /* RoomParticipantRoster.swift */,
 				B0000000000000000000C31D /* RoomDurabilityBarrier.swift */,
 				B0000000000000000000C31F /* RoomRetryBackoff.swift */,
+				B0000000000000000000C701 /* ClubMembership.swift */,
+				B0000000000000000000C703 /* ClubAccessCard.swift */,
 				B0000000000000000000C323 /* RoomHostLiveness.swift */,
 				B0000000000000000000C325 /* RoomStateReportBuilder.swift */,
 				B0000000000000000000C327 /* RoomTransportSubscriptions.swift */,
@@ -366,6 +374,7 @@
 				C0DE00000000000000000501 /* OnboardingLocalizationUITests.swift */,
 				C0DE00000000000000000601 /* NativeOnlineUITests.swift */,
 				E0000000000000000000A04A /* AccessibilityContractTests.swift */,
+				E0000000000000000000C400 /* PreferansClub.storekit */,
 				E0000000000000000000AFA1 /* OnlineWaitingRoomUITests.swift */,
 				E0000000000000000000AFB1 /* OnlineScreensScreenshotTests.swift */,
 			);
@@ -403,6 +412,7 @@
 			buildPhases = (
 				E00000000000000000000020 /* Sources */,
 				E00000000000000000000021 /* Frameworks */,
+				E0000000000000000000C402 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -461,6 +471,14 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		E0000000000000000000C402 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E0000000000000000000C401 /* PreferansClub.storekit in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A00000000000000000000032 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -491,6 +509,8 @@
 				B0000000000000000000C31A /* RoomParticipantRoster.swift in Sources */,
 				B0000000000000000000C31C /* RoomDurabilityBarrier.swift in Sources */,
 				B0000000000000000000C31E /* RoomRetryBackoff.swift in Sources */,
+				B0000000000000000000C700 /* ClubMembership.swift in Sources */,
+				B0000000000000000000C702 /* ClubAccessCard.swift in Sources */,
 				B0000000000000000000C322 /* RoomHostLiveness.swift in Sources */,
 				B0000000000000000000C324 /* RoomStateReportBuilder.swift in Sources */,
 				B0000000000000000000C326 /* RoomTransportSubscriptions.swift in Sources */,
@@ -684,7 +704,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Preferans/Preferans.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 37;
+				CURRENT_PROJECT_VERSION = 39;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -719,7 +739,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Preferans/Preferans.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 37;
+				CURRENT_PROJECT_VERSION = 39;
 				DEAD_CODE_STRIPPING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Preferans/Info.plist;

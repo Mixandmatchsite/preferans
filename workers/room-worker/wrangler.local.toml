@@ -21,3 +21,11 @@ class_name = "PublicTableDirectory"
 [[migrations]]
 tag = "local-public-v1"
 new_sqlite_classes = ["PublicTableDirectory"]
+
+[[durable_objects.bindings]]
+name = "CLUB"
+class_name = "ClubLedger"
+
+[[migrations]]
+tag = "local-club-v1"
+new_sqlite_classes = ["ClubLedger"]

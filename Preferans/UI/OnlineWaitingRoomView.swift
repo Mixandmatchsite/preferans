@@ -41,6 +41,8 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
 
     @State private var showLeaveConfirm = false
     @State private var isStarting = false
+    @State private var showClub = false
+    @ObservedObject private var club = ClubMembership.shared
     /// Transient "Copied" confirmation after tapping the room code.
     @State private var didCopyCode = false
 
@@ -93,6 +95,25 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
             // button — re-enable the controls so they can retry.
             if newValue != nil { isStarting = false }
         }
+        .onChange(of: coordinator.clubPassRequired) { _, required in
+            if required { showClub = true }
+        }
+        .task {
+            if coordinator.usesServerClub {
+                await club.connect(sessionToken: OnlineAccountSessionStore.token())
+            }
+        }
+        .sheet(isPresented: $showClub) {
+            NavigationStack {
+                ClubAccessCard(sessionToken: OnlineAccountSessionStore.token(),
+                               showsTableRequirement: coordinator.clubPassRequired)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { showClub = false }
+                    }
+                }
+            }
+        }
     }
 
     private var roomContent: some View {
@@ -141,6 +162,14 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
                 hostControls
             } else {
                 waitingCaption
+            }
+            if coordinator.usesServerClub && club.status?.enabled == true {
+                Button {
+                    showClub = true
+                } label: {
+                    Label(ClubCopy.text(.title), systemImage: "crown")
+                }
+                .accessibilityIdentifier("online.club")
             }
             if let error = coordinator.errorText {
                 Text(error)
@@ -405,12 +434,22 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
                 .accessibilityIdentifier(UIIdentifiers.onlineFillWithBots)
             }
 
+            if coordinator.canAddWaitingBot {
+                Button {
+                    Task { await coordinator.addWaitingBot() }
+                } label: {
+                    Label("Add bot", systemImage: "cpu")
+                }
+                .buttonStyle(.feltPrimary)
+                .accessibilityIdentifier("online.addWaitingBot")
+            }
+
             if !coordinator.canHostStart {
                 Group {
                     if coordinator.hasDisconnectedHumanSeat {
                         Text("A joined player must reconnect before the host can start.")
                     } else if coordinator.isPublicTable {
-                        Text("Every seat must be filled and every player must confirm Ready.")
+                        Text("Every seat must be filled and every human player must confirm Ready.")
                     } else {
                         Text("Start is available once every seat is filled — invite a friend or fill the empty seats with bots.")
                     }

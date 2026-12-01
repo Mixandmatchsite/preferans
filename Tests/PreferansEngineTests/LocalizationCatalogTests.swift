@@ -61,6 +61,14 @@ final class LocalizationCatalogTests: XCTestCase {
         }
     }
 
+    func testBotAndOnboardingControlsHaveCatalogEntries() throws {
+        let strings = try catalogStrings()
+        for key in ["Casual", "Seasoned", "Expert", "Careful", "Adaptive", "Bold",
+                    "Strength", "Style", "Bot profile", "Your bid", "Explore Club"] {
+            XCTAssertNotNil(strings[key], "Missing application localization for \(key)")
+        }
+    }
+
     func testSettlementFlowHasCatalogEntries() throws {
         let strings = try catalogStrings()
         let keys = [

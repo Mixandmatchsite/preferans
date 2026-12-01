@@ -355,35 +355,12 @@ final class RedesignScreenshotTests: XCTestCase {
 
         robot.startNextDeal()
         robot.waitForPhase("Bidding")
-        let sixNoTrump = app.buttons[
-            UIIdentifiers.bidButton(.bid(.game(GameContract(6, .noTrump))))
-        ]
-        XCTAssertTrue(
-            sixNoTrump.waitForExistence(timeout: 1) && sixNoTrump.isHittable,
-            "The complete opening bid level must be immediately reachable without scrolling"
-        )
-        let tenNoTrump = app.buttons[
-            UIIdentifiers.bidButton(.bid(.game(GameContract(10, .noTrump))))
-        ]
-        if app.windows.firstMatch.frame.width >= 900 {
-            XCTAssertTrue(
-                app.descendants(matching: .any)[UIIdentifiers.actionChoiceGridRegular].exists,
-                "A wide iPad table should expose bidding in its full grid"
-            )
-            XCTAssertTrue(
-                tenNoTrump.exists && tenNoTrump.isHittable,
-                "A wide iPad table should expose the full auction without horizontal scrolling"
-            )
-        } else {
-            XCTAssertTrue(
-                app.descendants(matching: .any)[UIIdentifiers.actionChoiceRailCompact].exists,
-                "A phone or narrow iPad table should retain the readable two-row bidding rail"
-            )
-            XCTAssertFalse(
-                tenNoTrump.isHittable,
-                "A narrow table should not compress every auction level into its available width"
-            )
-        }
+        let rail = app.descendants(matching: .any)[UIIdentifiers.actionChoiceRailCompact]
+        let pass = app.buttons[UIIdentifiers.bidButton(.pass)]
+        let spades = app.buttons[UIIdentifiers.bidButton(.bid(.game(GameContract(6, .suit(.spades)))))]
+        XCTAssertTrue(rail.exists)
+        XCTAssertTrue(pass.isHittable && spades.isHittable)
+        XCTAssertEqual(pass.frame.midY, spades.frame.midY, accuracy: 2)
         recorder.capture(name: "03-bidding-east")
 
         robot.bid(.bid(.game(GameContract(6, .suit(.spades)))))

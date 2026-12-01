@@ -10,7 +10,8 @@ export default defineConfig({
       durableObjects: {
         ROOMS: { className: "PreferansTable", useSQLite: true },
         ACCOUNTS: { className: "PlayerAccountV2", useSQLite: true },
-        LOBBY: { className: "PublicTableDirectory", useSQLite: true }
+        LOBBY: { className: "PublicTableDirectory", useSQLite: true },
+        CLUB: { className: "ClubLedger", useSQLite: true }
       }
     }
   })],

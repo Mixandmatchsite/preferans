@@ -3,7 +3,7 @@ import { runInDurableObject } from "cloudflare:test";
 import { expect, test } from "vitest";
 import { createInitialRoom, removeAccountFromRoom, type RoomState } from "../src/room-state";
 import { publicConfiguration } from "../src/public-tables";
-import { adoptingEngineResponse } from "../src/authoritative-engine";
+import { adoptingEngineResponse, validateStartDealAuthority } from "../src/authoritative-engine";
 
 const bindings = env as unknown as {
   ROOMS: DurableObjectNamespace; LOBBY: DurableObjectNamespace; ACCOUNTS: DurableObjectNamespace
@@ -64,6 +64,56 @@ function engineResponse(identities: any[], tableID = "00000000-0000-0000-0000-00
       projection: { viewer: identity.playerID, identities }
     })) };
 }
+
+test("an open table is listed, and only its host can fill the third seat with a bot after a second human connects", async () => {
+  const stub = bindings.ROOMS.get(bindings.ROOMS.newUniqueId());
+  await runInDurableObject(stub, async (instance: any, state) => {
+    const directory = bindings.LOBBY.get(bindings.LOBBY.idFromName("public-v1"));
+    const find = async () => (await (await directory.fetch("https://lobby/list")).json() as any).tables
+      .find((table: any) => table.roomCode === "BOTPUB");
+    const host = { playerID: { rawValue: "north" }, accountID: "guest:public-bot-host", provider: "guest", displayName: "Host" };
+    const other = { ...host, accountID: "guest:public-bot-other", displayName: "Guest" };
+    instance.engine = () => ({ fetch: async (_path: string, body: any) => Response.json(engineResponse(body.identities)) });
+    instance.upsertLibraryEntry = async () => {};
+    const post = (path: string, body: unknown) => instance.fetch(new Request(`https://room${path}`, {
+      method: "POST", body: JSON.stringify(body)
+    }));
+    const opened = await post("/create", { roomCode: "BOTPUB", localPeer: host, maxPlayers: 3, visibility: "public",
+      seats: [host, ...["east", "south"].map(id => ({ ...host, accountID: `pending:${id}`, playerID: { rawValue: id } }))],
+      ...publicConfiguration("odesa", 33, 3) });
+    expect(opened.status).toBe(201);
+    const connect = (id: string, seatToken: string) => {
+      const pair = new WebSocketPair();
+      state.acceptWebSocket(pair[1]);
+      pair[1].serializeAttachment({ playerID: id, seatToken });
+      return pair[1];
+    };
+    const north = { accountID: host.accountID, playerID: host.playerID, seatToken: (await opened.json() as any).seatToken };
+    const hostSocket = connect("north", north.seatToken);
+    expect((await post("/ready", { ...north, ready: true })).status).toBe(200);
+    await instance.alarm();
+    expect(await find()).toMatchObject({ status: "lobby", openSeats: 2, players: [{ displayName: "Host", ready: true }] });
+    expect((await post("/seats/fill-bots", north)).status).toBe(409);
+
+    const joined = await post("/join", { localPeer: other });
+    expect(joined.status).toBe(200);
+    const east = { accountID: other.accountID, playerID: { rawValue: "east" }, seatToken: (await joined.json() as any).seatToken };
+    const guestSocket = connect("east", east.seatToken);
+    expect((await post("/seats/fill-bots", east)).status).toBe(403);
+    for (const player of [north, east]) expect((await post("/ready", { ...player, ready: true })).status).toBe(200);
+    expect((await post("/seats/fill-bots", north)).status).toBe(200);
+    const room = (await state.storage.get<RoomState>("room"))!;
+    expect(room.peers.map(peer => peer.accountID)).toEqual([host.accountID, other.accountID, "bot:south"]);
+    expect(room.readyPlayerIDs).toEqual(["north", "east"]);
+    expect(() => validateStartDealAuthority(room, room.peers[0], new Set(["north", "east"]))).not.toThrow();
+    expect(() => validateStartDealAuthority(room, room.peers[0], new Set(["north"]))).toThrow();
+    await instance.alarm();
+    expect(await find()).toMatchObject({ status: "lobby", openSeats: 0 });
+    hostSocket.close();
+    guestSocket.close();
+    await state.storage.deleteAlarm();
+  });
+});
 
 test("public create/join and socket frames expose only the caller's global identity, including legacy projections", async () => {
   const stub = bindings.ROOMS.get(bindings.ROOMS.newUniqueId());

@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["3WSQ6X9CDT.com.mixandmatch.preferans"],
+        "components": [{"/": "/apps/preferans/join/*"}]
+      }
+    ]
+  }
+}

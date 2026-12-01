@@ -49,10 +49,10 @@ private final class AccountSessionStoreStub: OnlineAccountSessionStoring {
 
 @MainActor
 final class LobbyViewModelTests: AppTestCase {
-    func testPublicCreationStartsWithPublicSeatsOnlyWhenDirectoryIsAvailable() {
+    func testPublicCreationDoesNotRequireDirectoryResults() {
         let model = LobbyViewModel()
         model.infoText = "Online account ready."
-        model.prepareOnlineTableCreation(publicTablesAvailable: true)
+        model.prepareOnlineTableCreation()
         XCTAssertEqual(model.onlineTableVisibility, .publicTable)
         XCTAssertNil(model.infoText)
         XCTAssertEqual(model.onlineComposition.filter { $0.kind == .bot }.count, 0)
@@ -62,9 +62,29 @@ final class LobbyViewModelTests: AppTestCase {
 
     func testInviteSwitchesFromLocalToOnlineAndPreservesCodeForSignIn() {
         let model = LobbyViewModel()
+        model.onlineIntent = .createTable
         model.handleInviteURL(PreferansInviteLink.inviteURL(roomCode: "ABC123"))
         XCTAssertEqual(model.lobbyMode, .online)
+        XCTAssertEqual(model.onlineIntent, .findTable)
         XCTAssertEqual(model.pendingJoinRoomCode, "ABC123")
+    }
+
+    func testAppleSignInWithoutFullNameStillOpensTheOnlineLobby() async {
+        resetOnlineIdentityDefaults()
+        defer { resetOnlineIdentityDefaults() }
+        let registration = OnlineAccountRegistration(
+            account: RegisteredOnlineAccount(provider: .apple, accountID: "apple:qa", displayName: "Player"),
+            sessionToken: "pref2.apple.qa"
+        )
+        let model = LobbyViewModel(
+            accountClient: AccountClientStub(registration: registration),
+            accountSessionStore: AccountSessionStoreStub()
+        )
+        model.completeAppleRegistration(identityToken: "token", nonce: "nonce", fullName: nil)
+        await waitUntil { !model.isOnlineRoomLoading }
+        XCTAssertEqual(model.registeredOnlineAccount, registration.account)
+        XCTAssertEqual(model.onlineAccountSessionToken, registration.sessionToken)
+        XCTAssertNil(model.onlineIdentityValidationError)
     }
 
     func testLobbyLayoutKeepsDefaultIPadTwoRegionComposition() {

@@ -320,9 +320,11 @@ public struct FeltButtonStyle: ButtonStyle {
     public enum Emphasis { case primary, secondary, dim }
     public var emphasis: Emphasis
     public var tint: Color?
-    public init(emphasis: Emphasis = .primary, tint: Color? = nil) {
+    public var fill: Color?
+    public init(emphasis: Emphasis = .primary, tint: Color? = nil, fill: Color? = nil) {
         self.emphasis = emphasis
         self.tint = tint
+        self.fill = fill
     }
 
     public func makeBody(configuration: Configuration) -> some View {
@@ -341,7 +343,8 @@ public struct FeltButtonStyle: ButtonStyle {
     }
 
     private var background: Color {
-        switch emphasis {
+        if let fill { return fill }
+        return switch emphasis {
         case .primary: tint ?? theme.accentStrong
         case .secondary, .dim: theme.panel
         }

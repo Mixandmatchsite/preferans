@@ -24,14 +24,15 @@ final class OnlineScreensScreenshotTests: XCTestCase {
         return root.appendingPathComponent(bucket, isDirectory: true)
     }
 
-    /// Online lobby tab: fresh (no identity), scrolled to the room actions,
-    /// with a display name, and with a pending join code surfaced.
+    /// Capture the sign-in gate without contacting a deployed Worker.
+    /// The signed-in search and create screens are captured by NativeOnlineUITests.
     func testCaptureOnlineLobbyStates() {
         let screenDir = screenDir("screens-online")
         try? FileManager.default.removeItem(at: screenDir)
 
         let app = XCUIApplication()
         app.disableUITestAnimations()
+        app.launchEnvironment["PREFERANS_ROOM_WORKER_URL"] = "http://127.0.0.1:18777"
         app.launch()
         let recorder = MatchScreenshotRecorder(
             testCase: self, app: app, outputDirectory: screenDir, filePrefix: "online")
@@ -39,64 +40,14 @@ final class OnlineScreensScreenshotTests: XCTestCase {
         let onlineTab = app.buttons[UIIdentifiers.lobbyModeOnline]
         XCTAssertTrue(onlineTab.waitForExistence(timeout: 5), "Online mode tab never appeared")
         onlineTab.tap()
-        recorder.capture(name: "01-online-fresh-top", force: true)
-
-        app.swipeUp()
-        recorder.capture(name: "02-online-fresh-bottom", force: true)
-
-        let wien = app.buttons["Wien"]
-        XCTAssertTrue(wien.waitForExistence(timeout: 3), "Wien segment never appeared")
-        wien.tap()
-        XCTAssertTrue(
-            app.descendants(matching: .any)[UIIdentifiers.matchPoolTarget]
-                .waitForExistence(timeout: 3),
-            "Wien did not expose the shared table pool target"
-        )
-        XCTAssertTrue(app.buttons["63"].exists, "Three-player standard Wien target should display 63")
-        recorder.capture(name: "03-online-wien-total", force: true)
-
-        let thessaloniki = app.buttons["Thessaloniki"]
-        XCTAssertTrue(thessaloniki.waitForExistence(timeout: 3), "Thessaloniki segment never appeared")
-        thessaloniki.tap()
-        XCTAssertTrue(
-            app.staticTexts["Thessaloniki · Rostov"].waitForExistence(timeout: 3),
-            "Thessaloniki did not expose its Rostov standard name"
-        )
-        XCTAssertTrue(
-            app.staticTexts["Standard trick whists, semi-responsible defense, gentleman remise, and fixed-price hidden-talon raspasy."].exists,
-            "Thessaloniki did not explain its Rostov scoring"
-        )
-        recorder.capture(name: "04-online-thessaloniki-rostov", force: true)
-
-        let kruty = app.buttons["Kruty"]
-        XCTAssertTrue(kruty.waitForExistence(timeout: 3), "Kruty segment never appeared")
-        kruty.tap()
-        XCTAssertTrue(
-            app.staticTexts["Kruty · Stalingrad"].waitForExistence(timeout: 3),
-            "Kruty did not expose its Stalingrad standard name"
-        )
-        XCTAssertTrue(
-            app.staticTexts["Both defenders must whist on 6♠ with closed hands."].exists,
-            "Kruty did not explain its forced 6♠ defense"
-        )
-
-        let odesa = app.buttons["Odesa"]
-        XCTAssertTrue(odesa.waitForExistence(timeout: 3), "Odesa segment never appeared")
-        odesa.tap()
-        app.swipeDown()
+        recorder.capture(name: "01-online-sign-in", force: true)
 
         let nameField = app.textFields[UIIdentifiers.onlineDisplayNameField]
         XCTAssertTrue(nameField.waitForExistence(timeout: 3), "Online name field never appeared")
-        // The trailing newline hits the return key, which resigns focus —
-        // tapping another view does NOT dismiss the keyboard in SwiftUI.
         typeFocused(app: app, field: nameField, text: "Anya\n")
-        recorder.capture(name: "05-online-named", force: true)
-
-        app.swipeUp()
-        let joinField = app.textFields[UIIdentifiers.onlineJoinRoomCode]
-        XCTAssertTrue(joinField.waitForExistence(timeout: 3), "Join code field never appeared")
-        typeFocused(app: app, field: joinField, text: "TABLE42\n")
-        recorder.capture(name: "06-online-join-pending", force: true)
+        XCTAssertTrue(app.buttons[UIIdentifiers.onlineRegisterAsGuest].exists)
+        XCTAssertFalse(app.textFields[UIIdentifiers.onlineJoinRoomCode].exists)
+        recorder.capture(name: "02-online-guest-name", force: true)
 
         let rulesButton = app.buttons[UIIdentifiers.lobbyHouseConventions]
         XCTAssertTrue(rulesButton.waitForExistence(timeout: 3), "Rules reference button never appeared")

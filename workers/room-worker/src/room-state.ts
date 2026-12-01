@@ -81,6 +81,7 @@ export interface OnlinePeer {
 }
 
 export interface RoomState {
+  clubAdmissionID?: string;
   /// When the table first became `finished`/`abandoned`; starts the retention clock.
   terminalAt?: string;
   /// True once the private `history:*` checkpoints of a terminal table are gone.
@@ -364,7 +365,7 @@ export function createInitialRoom({
 /// bot's account to its seat (`bot:<playerID>`). Claimed and already-bot seats are
 /// left untouched. Returns the same room reference when nothing was open, so the
 /// caller can skip the storage write and presence broadcast.
-export function fillOpenSeatsWithBots(room: RoomState, now = new Date().toISOString()): RoomState {
+export function fillOpenSeatsWithBots(room: RoomState, now = new Date().toISOString(), limit = Infinity): RoomState {
   if ((room.status ?? "lobby") !== "lobby") {
     throw new RoomStateError(
       "room_in_progress",
@@ -374,10 +375,11 @@ export function fillOpenSeatsWithBots(room: RoomState, now = new Date().toISOStr
   }
   let changed = false;
   const peers = room.peers.map((peer, index) => {
-    if (!peer.accountID.startsWith(PENDING_ACCOUNT_PREFIX)) {
+    if (limit <= 0 || !peer.accountID.startsWith(PENDING_ACCOUNT_PREFIX)) {
       return peer;
     }
     changed = true;
+    limit--;
     return {
       ...peer,
       accountID: `${BOT_ACCOUNT_PREFIX}${peerID(peer)}`,

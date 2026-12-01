@@ -7,6 +7,8 @@ workers_dev = true
 # Sign in with Apple identity-token audience. This is the app's bundle ID, not
 # the Team ID-prefixed application identifier used by Universal Links.
 APPLE_CLIENT_ID = "com.mixandmatch.preferans"
+CLUB_ENABLED = "false"
+CLUB_STORE_ENVIRONMENT = "Production"
 
 [[durable_objects.bindings]]
 name = "ROOMS"
@@ -58,6 +60,14 @@ deleted_classes = ["PreferansRoom", "PlayerLibrary", "PreferansRoomV2", "Prefera
 [[migrations]]
 tag = "v6-public-directory"
 new_sqlite_classes = ["PublicTableDirectory"]
+
+[[durable_objects.bindings]]
+name = "CLUB"
+class_name = "ClubLedger"
+
+[[migrations]]
+tag = "v7-club-ledger"
+new_sqlite_classes = ["ClubLedger"]
 
 [observability]
 enabled = true

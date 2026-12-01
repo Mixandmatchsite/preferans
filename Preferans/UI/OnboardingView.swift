@@ -4,16 +4,32 @@ import PreferansEngine
 struct RootLaunchView: View {
     @AppStorage(SettingsKeys.firstLaunchOnboardingCompleted) private var onboardingCompleted = false
     @State private var completedThisLaunch = false
+    @State private var startInClub = false
+    @State private var openedInvite = false
+    @StateObject private var lobbyModel = LobbyViewModel()
 
     var body: some View {
-        if !completedThisLaunch && TestHarness.shouldShowOnboarding(completed: onboardingCompleted) {
-            OnboardingView {
-                onboardingCompleted = true
-                completedThisLaunch = true
+        Group {
+            if !completedThisLaunch && !openedInvite && TestHarness.shouldShowOnboarding(completed: onboardingCompleted) {
+                OnboardingView { exploreClub in
+                    startInClub = exploreClub
+                    onboardingCompleted = true
+                    completedThisLaunch = true
+                }
+            } else {
+                LobbyView(viewModel: lobbyModel, startInClub: startInClub)
             }
-        } else {
-            LobbyView()
         }
+        .onOpenURL(perform: openInvite)
+        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+            if let url = activity.webpageURL { openInvite(url) }
+        }
+    }
+
+    private func openInvite(_ url: URL) {
+        guard lobbyModel.handleInviteURL(url) else { return }
+        startInClub = false
+        openedInvite = true
     }
 }
 
@@ -23,7 +39,9 @@ struct OnboardingView: View {
     private let slides = OnboardingSlide.sampleSlides
 
     @State private var selectedIndex = 0
-    let onComplete: () -> Void
+    let onComplete: (Bool) -> Void
+
+    private var isClubPage: Bool { selectedIndex == slides.count - 1 }
 
     var body: some View {
         ZStack {
@@ -38,7 +56,7 @@ struct OnboardingView: View {
                     Spacer()
 
                     Button("Skip") {
-                        completeOnboarding()
+                        onComplete(false)
                     }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(theme.textSecondary)
@@ -69,15 +87,15 @@ struct OnboardingView: View {
                     }
 
                     Button {
-                        if selectedIndex == slides.count - 1 {
-                            completeOnboarding()
+                        if isClubPage {
+                            onComplete(false)
                         } else {
                             withAnimation(.spring(response: 0.36, dampingFraction: 0.86)) {
                                 selectedIndex += 1
                             }
                         }
                     } label: {
-                        Text(selectedIndex == slides.count - 1 ? "Start playing" : "Continue")
+                        Text(isClubPage ? "Play with bots" : "Continue")
                             .font(.headline.weight(.bold))
                             .foregroundStyle(theme.onAccent)
                             .frame(maxWidth: .infinity)
@@ -90,6 +108,14 @@ struct OnboardingView: View {
                     }
                     .padding(.horizontal, 24)
                     .accessibilityIdentifier(UIIdentifiers.onboardingContinue)
+
+                    if isClubPage {
+                        Button("Explore Club") { onComplete(true) }
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(theme.accentStrong)
+                            .frame(minHeight: 44)
+                            .accessibilityIdentifier("onboarding.exploreClub")
+                    }
                 }
                 .padding(.bottom, 18)
             }
@@ -98,9 +124,6 @@ struct OnboardingView: View {
         .accessibilityIdentifier(UIIdentifiers.screenOnboarding)
     }
 
-    private func completeOnboarding() {
-        onComplete()
-    }
 }
 
 private struct OnboardingSlide: Equatable {
@@ -109,6 +132,7 @@ private struct OnboardingSlide: Equatable {
         case table
         case invite
         case scoring
+        case club
     }
 
     let title: String
@@ -135,6 +159,11 @@ private struct OnboardingSlide: Equatable {
             title: "Track the pulka",
             subtitle: "Vienna, Prague, and Berlin conventions with automatic scoring.",
             illustration: .scoring
+        ),
+        .init(
+            title: "Preferans Club",
+            subtitle: "Offline play with bots is free. Online: five free pulkas each month, then $4.99 per month in the U.S. One Club member covers the whole table.",
+            illustration: .club
         )
     ]
 }
@@ -147,7 +176,7 @@ private struct OnboardingSlideView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var illustrationHeight: CGFloat {
-        dynamicTypeSize.isAccessibilitySize ? 100 : 330
+        dynamicTypeSize.isAccessibilitySize ? 100 : (slide.illustration == .club ? 145 : 330)
     }
 
     var body: some View {
@@ -217,6 +246,10 @@ private struct OnboardingIllustration: View {
                 InviteIllustration()
             case .scoring:
                 ScoringIllustration()
+            case .club:
+                Image(systemName: "crown.fill")
+                    .font(.system(size: 52, weight: .medium))
+                    .foregroundStyle(theme.accentStrong)
             }
         }
     }
@@ -367,5 +400,5 @@ private struct PremiumCard: View {
 }
 
 #Preview {
-    OnboardingView {}
+    OnboardingView { _ in }
 }

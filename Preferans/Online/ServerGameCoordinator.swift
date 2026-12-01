@@ -6,6 +6,7 @@ import PreferansEngine
 /// It never constructs an engine or elects a game authority on the device.
 @MainActor
 public final class ServerGameCoordinator: OnlineGamePresenting {
+    public var usesServerClub: Bool { true }
     @Published public private(set) var isPublicTable = false
     @Published public private(set) var isReady = false
     @Published public private(set) var isUpdatingReadiness = false
@@ -19,6 +20,9 @@ public final class ServerGameCoordinator: OnlineGamePresenting {
     @Published public private(set) var liveness: OnlineLiveness = .connecting
     @Published public private(set) var transportStatus: OnlineTransportStatus = .connecting
     @Published public private(set) var errorText: String?
+    @Published public private(set) var clubPassRequired = false
+    @Published public private(set) var canAddWaitingBot = false
+    private var isAddingWaitingBot = false
     @Published public private(set) var rosterSeats: [WaitingRoomSeat] = []
     @Published public private(set) var canHostStart = false
     @Published public private(set) var hasDisconnectedHumanSeat = false
@@ -93,6 +97,7 @@ public final class ServerGameCoordinator: OnlineGamePresenting {
         recentEvents = []; eventLog = []; botInsights = []
         tableID = nil; isHost = false; isSubmitting = false
         isPublicTable = false; isReady = false; isUpdatingReadiness = false; tableSettings = nil
+        clubPassRequired = false; canAddWaitingBot = false; isAddingWaitingBot = false
         rosterSeats = []; canHostStart = false; hasDisconnectedHumanSeat = false
         latestReceiptSequence = -1; didAutoStart = false
         errorText = nil; liveness = .connecting; transportStatus = .disconnected
@@ -108,6 +113,7 @@ public final class ServerGameCoordinator: OnlineGamePresenting {
         do { try outbox.store(command, account: transport.localPeer.accountID) }
         catch { errorText = "Could not save your move. Please try again."; return }
         pending = command; isSubmitting = true; canHostStart = false; errorText = nil
+        clubPassRequired = false
         scheduleRetry()
     }
 
@@ -128,6 +134,22 @@ public final class ServerGameCoordinator: OnlineGamePresenting {
             await refreshRoster()
             _ = startFirstDeal()
         } catch { if generation == attachment { errorText = error.localizedDescription } }
+    }
+
+    public func addWaitingBot() async {
+        guard canAddWaitingBot, !isAddingWaitingBot, let transport else { return }
+        isAddingWaitingBot = true
+        canAddWaitingBot = false
+        let attachment = generation
+        do {
+            _ = try await transport.fillPendingSeatsWithBots()
+            if generation == attachment { errorText = nil }
+        } catch {
+            if generation == attachment { errorText = error.localizedDescription }
+        }
+        guard generation == attachment else { return }
+        isAddingWaitingBot = false
+        await refreshRoster()
     }
 
     public func setReady(_ ready: Bool) async {
@@ -171,6 +193,12 @@ public final class ServerGameCoordinator: OnlineGamePresenting {
         hasDisconnectedHumanSeat = transport.participants.contains {
             !$0.isBotSeat && !$0.isPendingSeat && !transport.connectedPlayerIDs.contains($0.playerID)
         }
+        let connectedHumans = transport.participants.filter {
+            !$0.isBotSeat && !$0.isPendingSeat && transport.connectedPlayerIDs.contains($0.playerID)
+        }.count
+        canAddWaitingBot = isPublicTable && isHost && transportStatus == .connected
+            && !isAddingWaitingBot && !isSubmitting && connectedHumans >= 2
+            && transport.participants.contains(where: \.isPendingSeat)
         updateStartAvailability()
         if canHostStart, !didAutoStart,
            ProcessInfo.processInfo.arguments.contains(UITestFlags.autoStartOnlineDealOnJoin) {
@@ -184,7 +212,8 @@ public final class ServerGameCoordinator: OnlineGamePresenting {
             && !hasDisconnectedHumanSeat && !transport.participants.contains(where: \.isPendingSeat)
             && projection?.legal.canStartDeal == true
             && (!isPublicTable || projection?.sequence != 0
-                || transport.participants.allSatisfy { transport.readyPlayerIDs.contains($0.playerID) })
+                || (transport.participants.filter { !$0.isBotSeat }.count >= 2
+                    && transport.participants.allSatisfy { $0.isBotSeat || transport.readyPlayerIDs.contains($0.playerID) }))
     }
 
     private func receive(_ received: ReceivedRoomMessage) {
@@ -249,6 +278,7 @@ public final class ServerGameCoordinator: OnlineGamePresenting {
             latestReceiptSequence = max(latestReceiptSequence, receipt.sequence)
             self.pending = nil; isSubmitting = false; retry?.cancel(); retry = nil
             errorText = Self.rejectionMessage(for: receipt, basedOn: pending)
+            clubPassRequired = errorText != nil && Self.isClubRejection(receipt.code)
         }
         Task { [weak self] in await self?.refreshRoster() }
     }
@@ -261,6 +291,10 @@ public final class ServerGameCoordinator: OnlineGamePresenting {
         guard receipt.status == .rejected else { return nil }
         guard receipt.sequence <= command.baseHostSequence else { return nil }
         return receipt.message ?? "The move was rejected."
+    }
+
+    static func isClubRejection(_ code: String?) -> Bool {
+        code == "online_quota_exhausted" || code == "club_sign_in_required"
     }
 
     private func discardPendingCommand() {

@@ -9,14 +9,18 @@ public enum PreferansInviteLink {
 
     public static func roomCode(from url: URL) -> String? {
         guard url.user == nil, url.password == nil, url.fragment == nil else { return nil }
-        let isWebInvite = url.scheme == "https" && url.host == AppIdentifiers.inviteBaseURL.host
-        let isAppInvite = url.scheme == "com.mixandmatch.preferans" && url.host == "table"
-        guard isWebInvite || isAppInvite else { return nil }
         let components = url.pathComponents.filter { $0 != "/" }
-        guard components.count == 2, components[0].lowercased() == "join" else {
-            return nil
+        if url.scheme == "com.mixandmatch.preferans", url.host == "table", url.port == nil {
+            return roomCode(components: components, under: [])
         }
-        return normalizedRoomCode(components[1])
+        // Keep compatible links to the current room Worker, including builds
+        // shared before the website became the canonical invite hostname.
+        for base in [AppIdentifiers.inviteBaseURL, AppIdentifiers.roomWorkerBaseURL]
+            where url.scheme == base.scheme && url.host == base.host && url.port == base.port {
+            let root = base.pathComponents.filter { $0 != "/" }
+            if let code = roomCode(components: components, under: root) { return code }
+        }
+        return nil
     }
 
     public static func roomCode(from rawValue: String) -> String? {
@@ -30,14 +34,22 @@ public enum PreferansInviteLink {
         if trimmed.range(of: "join/", options: [.anchored, .caseInsensitive]) != nil {
             return roomCodeAfterJoinPrefix(in: trimmed, prefix: "join/")
         }
-        if trimmed.hasPrefix("/join/") {
-            return roomCode(from: AppIdentifiers.inviteBaseURL.appendingPathComponent(trimmed))
+        if trimmed.range(of: "/join/", options: [.anchored, .caseInsensitive]) != nil {
+            return roomCodeAfterJoinPrefix(in: trimmed, prefix: "/join/")
         }
-        if let host = AppIdentifiers.inviteBaseURL.host, trimmed.hasPrefix(host + "/join/") {
+        if trimmed.contains("/") {
             return URL(string: "https://" + trimmed).flatMap { roomCode(from: $0) }
         }
 
         return normalizedRoomCode(trimmed)
+    }
+
+    private static func roomCode(components: [String], under prefix: [String]) -> String? {
+        guard components.count == prefix.count + 2,
+              components.prefix(prefix.count).elementsEqual(prefix),
+              components[prefix.count].lowercased() == "join",
+              let token = components.last else { return nil }
+        return normalizedRoomCode(token)
     }
 
     public static func normalizedRoomCode(_ raw: String) -> String? {

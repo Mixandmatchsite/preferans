@@ -97,7 +97,8 @@ public struct ActionBarView: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.top, 8)
+        .padding(.bottom, projection.legal.bidCalls.isEmpty ? 8 : 4)
         .frame(maxWidth: .infinity)
         .feltBand()
         .sheet(item: $settlementSheet) { destination in
@@ -164,15 +165,14 @@ public struct ActionBarView: View {
         .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
     }
 
-    /// Bidding row: one clear title plus every legal bid. Taller layouts use
-    /// two rows so pass and the complete opening level are visible at once;
-    /// only compact landscape keeps the shallower single-row rail.
     private var bidRow: some View {
-        return VStack(spacing: 10) {
+        VStack(spacing: 4) {
             actionSectionTitle("Your bid")
-            adaptiveChoiceSurface {
-                bidChips
+            scrollableRow {
+                HStack(spacing: 6) { bidChips }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(UIIdentifiers.actionChoiceRailCompact)
         }
     }
 
@@ -218,16 +218,14 @@ public struct ActionBarView: View {
                 // the contract strip, and standard bid notation.
                 if let suit = label.suit {
                     Text(suit.symbol)
-                        .foregroundStyle(suit.color(on: .felt, theme: theme))
+                        .foregroundStyle(label.isDarkSuit ? Color.black : suit.color(on: .felt, theme: theme))
+                        .shadow(color: label.isDarkSuit ? theme.textPrimary.opacity(0.85) : .clear, radius: 1.3)
                 } else if case .game = label.kind {
                     Text("NT")
                 }
             }
-            .frame(
-                minWidth: usesRegularChoiceGrid ? 0 : 82,
-                maxWidth: usesRegularChoiceGrid ? .infinity : nil,
-                minHeight: 24
-            )
+            .fixedSize()
+            .frame(minWidth: 27, minHeight: 24)
         }
         .buttonStyle(label.style(in: theme))
         .accessibilityIdentifier(UIIdentifiers.bidButton(call))
@@ -695,6 +693,7 @@ public struct ActionBarView: View {
         var suit: Suit?
         var icon: String?
         var kind: Kind
+        var isDarkSuit: Bool { suit == .clubs || suit == .spades }
 
         func style(in theme: TableTheme) -> FeltButtonStyle {
             switch kind {

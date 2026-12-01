@@ -22,6 +22,10 @@ public protocol OnlineGamePresenting: ObservableObject {
     var liveness: OnlineLiveness { get }
     var transportStatus: OnlineTransportStatus { get }
     var errorText: String? { get }
+    var clubPassRequired: Bool { get }
+    var usesServerClub: Bool { get }
+    var canAddWaitingBot: Bool { get }
+    func addWaitingBot() async
     var rosterSeats: [WaitingRoomSeat] { get }
     var canHostStart: Bool { get }
     var hasDisconnectedHumanSeat: Bool { get }
@@ -36,6 +40,10 @@ public extension OnlineGamePresenting {
     var isReady: Bool { false }
     var isUpdatingReadiness: Bool { false }
     var tableSettings: OnlineTableSettings? { nil }
+    var clubPassRequired: Bool { false }
+    var usesServerClub: Bool { false }
+    var canAddWaitingBot: Bool { false }
+    func addWaitingBot() async {}
     func setReady(_ ready: Bool) async {}
     func leaveWaitingTable() async -> Bool { true }
 }

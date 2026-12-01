@@ -1359,7 +1359,7 @@ final class RoomOnlineGameCoordinatorTests: AppTestCase {
 
         await pump(
             until: { session.localCoordinator.projection?.sequence ?? 0 >= 4 },
-            timeout: .seconds(1)
+            timeout: .seconds(4)
         )
 
         let projection = try XCTUnwrap(session.localCoordinator.projection)

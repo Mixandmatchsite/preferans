@@ -2,6 +2,35 @@
 
 This file records App Store/TestFlight build provenance and review-facing changes.
 
+## 1.0.4 (39) - Internal TestFlight
+
+- Date: 2026-12-01.
+- Source base: `9dec579` (PR #15), plus the build 38 and 39 changes recorded here.
+- Uses the Guru of Cards invite URL; a valid invitation opens the online lobby
+  without requiring the first-run tour.
+- Restored the shared felt background for auction buttons; only the spade
+  and club glyphs use black ink.
+- Added the illustrated Club screen to Settings, onboarding, and the online lobby.
+- Signed and uploaded with Xcode 27.1. Build ID:
+  `728f9210-43ae-4e24-9a6c-2dac929bfb4e`; `VALID` and available in the
+  internal Testers group. No App Review submission.
+- The app uses the live room server and does not enable checkout or enforce
+  the Club allowance. See [Club Sandbox and rollout](../docs/CLUB.md) for
+  the separate purchase and restore test and the review prerequisites.
+- The [subscription review screenshot](Media/Club/Preferans-Club-Monthly-Review.png)
+  was captured with local StoreKit and attached to the subscription metadata,
+  not submitted for review.
+
+## 1.0.4 (38) - Internal TestFlight
+
+- Date: 2026-11-30. Source base: `9dec579` (PR #15).
+- Split online table search and creation into separate flows, reduced
+  lobby scrolling, localized bot profile labels, and moved bidding to one row.
+- Switched shared invitations to Guru of Cards with a web fallback for
+  installation and manual code entry.
+- Build ID: `f29b4694-5bf7-4995-a3f6-cce880120c88`; `VALID` and
+  available in internal TestFlight. No App Review submission.
+
 ## 1.0.2 (28) - Internal TestFlight and European Store Metadata
 
 - Date: 2026-10-15.

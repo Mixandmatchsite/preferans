@@ -1,0 +1,48 @@
+# Separate Apple Sandbox worker. Never deploy this config to the live Worker name.
+name = "preferans-club-sandbox"
+account_id = "df302a84563143eb92fc75a7277079ec"
+main = "src/index.ts"
+compatibility_date = "2026-04-07"
+workers_dev = true
+preview_urls = false
+
+[vars]
+APPLE_CLIENT_ID = "com.mixandmatch.preferans"
+CLUB_ENABLED = "true"
+CLUB_STORE_ENVIRONMENT = "Sandbox"
+# Keep this one-instance application on a single Durable Object.
+ENGINE_INSTANCE_NAME = "instance-1"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "PreferansTable"
+
+[[durable_objects.bindings]]
+name = "ACCOUNTS"
+class_name = "PlayerAccountV2"
+
+[[durable_objects.bindings]]
+name = "ENGINE"
+class_name = "PreferansEngineContainer"
+
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "PublicTableDirectory"
+
+[[durable_objects.bindings]]
+name = "CLUB"
+class_name = "ClubLedger"
+
+[[containers]]
+class_name = "PreferansEngineContainer"
+image = "registry.cloudflare.com/df302a84563143eb92fc75a7277079ec/preferans-engine@sha256:2aef1184f568365af0d18f0054193590cbf44ef389a128a964add72ba9b091bf"
+max_instances = 1
+
+[[migrations]]
+tag = "club-sandbox-v1"
+new_sqlite_classes = ["PreferansTable", "PlayerAccountV2", "PreferansEngineContainer", "PublicTableDirectory", "ClubLedger"]
+
+[[ratelimits]]
+name = "REQUEST_LIMIT"
+namespace_id = "1002"
+simple = { limit = 60, period = 60 }

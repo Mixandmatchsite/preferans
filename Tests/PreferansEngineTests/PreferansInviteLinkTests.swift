@@ -4,7 +4,20 @@ import XCTest
 final class PreferansInviteLinkTests: XCTestCase {
     func testParsesUniversalInviteURL() throws {
         let url = PreferansInviteLink.inviteURL(roomCode: "ab-12")
+        XCTAssertEqual(url.absoluteString, "https://guruofcards.com/apps/preferans/join/AB12")
         XCTAssertEqual(PreferansInviteLink.roomCode(from: url), "AB12")
+    }
+
+    func testPastedGuruOfCardsInviteAndForeignAppPaths() {
+        XCTAssertEqual(PreferansInviteLink.roomCode(from: "guruofcards.com/apps/preferans/join/K7M2"), "K7M2")
+        for value in [
+            "https://guruofcards.com/apps/durak/join/K7M2",
+            "https://guruofcards.com/apps/preferans/join/K7M2/extra",
+            "https://guruofcards.com:8443/apps/preferans/join/K7M2",
+            "https://guruofcards.com.example.org/apps/preferans/join/K7M2"
+        ] {
+            XCTAssertNil(PreferansInviteLink.roomCode(from: value), value)
+        }
     }
 
     func testParsesPastedInviteURLText() {

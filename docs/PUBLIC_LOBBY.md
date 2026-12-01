@@ -28,7 +28,10 @@ The checked-in JSON profiles are verified against the Swift engine by
 
 Each player explicitly confirms Ready after seeing the immutable table settings.
 The host can start only when all seats are occupied, all human sockets are connected,
-and all players are ready. The server validates this independently of the UI.
+and all human players are ready. With at least two connected humans, the host
+can add a bot to one empty seat per tap, without clearing human readiness.
+Bot seats are not joinable or counted as ready humans. The server validates
+these requirements independently of the UI.
 A new join clears all confirmations; rejoining clears that player's confirmation;
 disconnecting clears disconnected players' confirmations while retaining their seats.
 Later deals use the existing match flow and do not require a new readiness vote.

@@ -242,8 +242,12 @@ export function validateStartDealAuthority(
     );
   }
   if (room.visibility === "public" && room.status === "lobby"
-      && room.peers.some(peer => !(room.readyPlayerIDs ?? []).includes(peerID(peer)))) {
+      && room.peers.some(peer => isHumanAccount(peer.accountID) && !(room.readyPlayerIDs ?? []).includes(peerID(peer)))) {
     throw new RoomStateError("players_not_ready", "Every player must confirm Ready before the first deal.", 409);
+  }
+  if (room.visibility === "public" && room.peers.some(peer => peer.accountID.startsWith(BOT_ACCOUNT_PREFIX))
+      && room.peers.filter(peer => isHumanAccount(peer.accountID)).length < 2) {
+    throw new RoomStateError("public_bot_requires_two_players", "Two players are needed to start a public table with bots.", 409);
   }
 }
 

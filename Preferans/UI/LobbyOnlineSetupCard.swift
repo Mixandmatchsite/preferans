@@ -8,71 +8,78 @@ import CryptoKit
 // MARK: - Online setup card
 
 extension LobbyView {
-    /// Online play, with its own identity, variant, and seat composition.
-    /// Two intents, in reading order: a guest with an invite finds "Join a
-    /// table" right under their identity, without scrolling through the
-    /// host-only variant/seat configuration that follows.
     var onlineSetupCard: some View {
         VStack(spacing: 12) {
-            onlineIdentitySection
-            onlinePanel(title: "Play online", icon: "globe.europe.africa.fill") {
-                HStack(spacing: 10) {
-                    Button {
-                        viewModel.onlineIntent = .findTable
+            if viewModel.onlineAccountSessionToken == nil {
+                onlineIdentitySection
+            } else {
+                HStack {
+                    onlineTab(.findTable, title: "Find a table", icon: "magnifyingglass")
+                    onlineTab(.createTable, title: "Create a table", icon: "plus")
+                    Menu {
+                        Button("Sign out", role: .destructive) {
+                            viewModel.clearRegisteredOnlineAccount()
+                        }
                     } label: {
-                        Label("Find a table", systemImage: "magnifyingglass")
-                            .frame(maxWidth: .infinity, minHeight: 44)
+                        Image(systemName: "person.crop.circle")
+                            .font(.title3)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .foregroundStyle(theme.accentStrong)
                     }
-                    .buttonStyle(.feltSecondary)
-                    .accessibilityIdentifier("online.findTable")
-                    Button {
-                        viewModel.prepareOnlineTableCreation(publicTablesAvailable: publicLobby.hasLoaded && publicLobby.errorText == nil)
-                    } label: {
-                        Label("Create a table", systemImage: "plus")
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.feltSecondary)
-                    .accessibilityIdentifier("online.createTable")
+                    .accessibilityLabel(Text("Signed in as \(viewModel.currentOnlineDisplayName)"))
                 }
-            }
-            if viewModel.onlineIntent == .findTable {
-                LobbyPublicTablesSection(viewModel: viewModel, lobby: publicLobby)
-            }
-            onlineJoinSection
-            if viewModel.onlineIntent == .createTable {
-                Text("Choose your table settings, then tap Open public table or Create invite link below.")
-                    .font(.footnote).foregroundStyle(theme.textSecondary)
-                onlinePanel(title: "Who can join?", icon: "person.2.fill") {
-                    Picker("Who can join?", selection: $viewModel.onlineTableVisibility) {
-                        Text("Public table").tag(OnlineTableVisibility.publicTable)
-                            .disabled(!publicLobby.hasLoaded || publicLobby.errorText != nil)
-                        Text("Invite only").tag(OnlineTableVisibility.privateTable)
-                    }
-                    .modifier(LobbyChoiceControlStyle())
-                    Group {
-                        if viewModel.onlineTableVisibility == .publicTable {
-                            Text("Your name and table settings appear in the public lobby. All players confirm Ready before the host starts.")
-                        } else { Text("Only players with your room code or invite link can join.") }
-                    }
-                        .font(.caption).foregroundStyle(theme.textSecondary)
+                .disabled(viewModel.isOnlineRoomLoading)
+                switch viewModel.onlineIntent {
+                case .findTable:
+                    LobbyPublicTablesSection(viewModel: viewModel, lobby: publicLobby)
+                    onlineJoinSection
+                case .createTable:
+                    onlineCreateSection
                 }
-                onlineVariantSection
-                onlineCompositionSection
-                onlineRoomActionsSection
             }
         }
         .onChange(of: viewModel.onlineTableVisibility) { _, visibility in
             if visibility == .publicTable {
-                guard publicLobby.hasLoaded && publicLobby.errorText == nil else {
-                    viewModel.onlineTableVisibility = .privateTable
-                    return
-                }
                 viewModel.onlineComposition = OnlineSeatSlot.defaultComposition(count: viewModel.onlineComposition.count)
                 if !PreferansVariant.publicCases.contains(viewModel.onlineVariant) { viewModel.onlineVariant = .odesa }
             }
         }
-        .task(id: viewModel.onlineAccountSessionToken) {
-            await publicLobby.refresh(sessionToken: viewModel.onlineAccountSessionToken)
+    }
+
+    private func onlineTab(_ intent: OnlineLobbyIntent, title: LocalizedStringKey, icon: String) -> some View {
+        let selected = intent == viewModel.onlineIntent
+        return Button {
+            guard !selected else { return }
+            if intent == .findTable { viewModel.prepareOnlineTableSearch() }
+            else { viewModel.prepareOnlineTableCreation() }
+        } label: {
+            Label(title, systemImage: icon)
+                .font(.subheadline.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(FeltButtonStyle(emphasis: selected ? .primary : .secondary))
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
+        .accessibilityIdentifier("online.\(intent.rawValue)")
+    }
+
+    private var onlineCreateSection: some View {
+        Group {
+            onlinePanel(title: "Who can join?", icon: "person.2.fill") {
+                Picker("Who can join?", selection: $viewModel.onlineTableVisibility) {
+                    Text("Public table").tag(OnlineTableVisibility.publicTable)
+                    Text("Invite only").tag(OnlineTableVisibility.privateTable)
+                }
+                .modifier(LobbyChoiceControlStyle())
+                Group {
+                    if viewModel.onlineTableVisibility == .publicTable {
+                        Text("Other players can find your table without an invitation.")
+                    } else { Text("Only players with your room code or invite link can join.") }
+                }
+                .font(.caption).foregroundStyle(theme.textSecondary)
+            }
+            onlineCompositionSection
+            onlineVariantSection
         }
     }
 
@@ -97,7 +104,7 @@ extension LobbyView {
             } else {
                 Picker("Variant", selection: $viewModel.onlineVariant) {
                     ForEach(availableVariants) { variant in
-                        Text(variant.title).tag(variant)
+                        Text(variantTitle(variant)).tag(variant)
                     }
                 }
                 .modifier(LobbyChoiceControlStyle())
@@ -132,7 +139,7 @@ extension LobbyView {
                 Button {
                     viewModel.onlineVariant = variant
                 } label: {
-                    Text(variant.title)
+                    Text(variantTitle(variant))
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.82)
@@ -157,12 +164,18 @@ extension LobbyView {
             ? PreferansVariant.publicCases : PreferansVariant.allCases
     }
 
+    private func variantTitle(_ variant: PreferansVariant) -> LocalizedStringKey {
+        viewModel.lobbyMode == .online && variant == .kruty ? "Home rules: Kruty" : variant.title
+    }
+
     private var onlineCompositionSection: some View {
         onlinePanel(title: "Seats", icon: "person.3.fill") {
             onlineTableSizeRow
-            VStack(spacing: 8) {
-                ForEach(Array(viewModel.onlineComposition.enumerated()), id: \.element.id) { index, slot in
-                    onlineSeatRow(index: index, slot: slot)
+            if viewModel.onlineTableVisibility == .privateTable {
+                VStack(spacing: 6) {
+                    ForEach(Array(viewModel.onlineComposition.enumerated()), id: \.element.id) { index, slot in
+                        onlineSeatRow(index: index, slot: slot)
+                    }
                 }
             }
         }
@@ -298,29 +311,15 @@ extension LobbyView {
         .accessibilityIdentifier(UIIdentifiers.onlineJoinRoom)
     }
 
-    /// Online identity, decoupled from the local roster. Signed-in users see a
-    /// status row; everyone else gets a name field (what opponents see) plus
-    /// Sign in with Apple. Neither path ever writes into the local `seats`.
     @ViewBuilder
     private var onlineIdentitySection: some View {
-        onlinePanel(title: "You", icon: "person.crop.circle.fill") {
-            if viewModel.registeredOnlineAccount != nil {
-                identityStatusRow(
-                    icon: "person.crop.circle.badge.checkmark",
-                    title: String(localized: "Signed in as \(viewModel.currentOnlineDisplayName)"),
-                    trailingAction: {
-                        Button {
-                            viewModel.clearRegisteredOnlineAccount()
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.title3)
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(theme.textSecondary)
-                        .accessibilityLabel("Sign out")
-                    }
-                )
+        onlinePanel(title: "Play online", icon: "person.crop.circle.fill") {
+            if viewModel.isOnlineRoomLoading {
+                ProgressView("Signing in…")
+                    .tint(theme.accentStrong)
             } else {
+                OnlineAppleSignInButton(viewModel: viewModel)
+
                 onlineNameField
 
                 Button {
@@ -338,27 +337,6 @@ extension LobbyView {
                     viewModel.onlineDisplayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 )
                 .accessibilityIdentifier(UIIdentifiers.onlineRegisterAsGuest)
-
-                #if canImport(AuthenticationServices)
-                // Full width and 44pt tall: aligned to the same grid (and
-                // minimum touch-target size) as the other lobby CTAs.
-                SignInWithAppleButton(
-                    .signIn,
-                    onRequest: configureAppleSignIn,
-                    onCompletion: handleAppleSignIn
-                )
-                .signInWithAppleButtonStyle(.black)
-                .frame(height: 44)
-                .frame(maxWidth: .infinity)
-                .clipShape(Capsule())
-                .accessibilityIdentifier(UIIdentifiers.onlineRegisterWithApple)
-                #endif
-            }
-            if let validation = viewModel.onlineIdentityValidationError {
-                Text(validation)
-                    .font(.caption)
-                    .foregroundStyle(theme.warning)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -393,9 +371,20 @@ extension LobbyView {
         }
     }
 
-    /// Host path: the terminal CTA after variant + seats are set.
-    private var onlineRoomActionsSection: some View {
-        onlinePanel(title: "Start a table", icon: "link") {
+    var showsOnlineCreateBar: Bool {
+        viewModel.lobbyMode == .online && viewModel.onlineIntent == .createTable
+            && viewModel.onlineAccountSessionToken != nil
+    }
+
+    var onlineCreateBar: some View {
+        VStack(spacing: 8) {
+            if let error = viewModel.errorText {
+                Text(error)
+                    .font(.footnote)
+                    .foregroundStyle(theme.error)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier(UIIdentifiers.lobbyError)
+            }
             Button {
                 viewModel.startCloudflareOnlineRoom()
             } label: {
@@ -421,28 +410,12 @@ extension LobbyView {
                     || viewModel.isOnlineRoomLoading
             )
             .accessibilityIdentifier(UIIdentifiers.onlineCreateRoom)
-
-            if let error = viewModel.errorText {
-                Text(error)
-                    .font(.footnote).foregroundStyle(theme.error)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            // The field-level error in the "You" panel is the fix-it cue;
-            // down here a quiet pointer explains the disabled CTA without
-            // repeating the alert.
-            if viewModel.onlineSetupValidationError != nil {
-                Text(
-                    viewModel.currentOnlineDisplayName.isEmpty
-                        ? String(localized: "Add your name above to create a table.")
-                        : String(localized: "Finish registration above to create a table.")
-                )
-                    .font(.caption2)
-                    .foregroundStyle(theme.textMuted)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-            }
         }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 8)
+        .frame(maxWidth: 540)
+        .frame(maxWidth: .infinity)
+        .feltBand()
     }
 
     private var onlineNameField: some View {
@@ -470,45 +443,33 @@ extension LobbyView {
             set: { viewModel.setOnlineDisplayName($0) }
         )
     }
+}
 
-    private func identityStatusRow<Trailing: View>(
-        icon: String,
-        title: String,
-        @ViewBuilder trailingAction: () -> Trailing
-    ) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundStyle(theme.accentStrong)
-            Text(title)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(theme.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .lineLimit(1)
-                .minimumScaleFactor(0.78)
-            trailingAction()
-        }
-        .padding(10)
-        .background(theme.shade.opacity(0.22), in: RoundedRectangle(cornerRadius: 10))
-    }
+struct OnlineAppleSignInButton: View {
+    let viewModel: LobbyViewModel
+    @State private var nonce: String?
 
-    private func identityStatusRow(icon: String, title: String) -> some View {
-        identityStatusRow(icon: icon, title: title) {
-            EmptyView()
-        }
+    var body: some View {
+        #if canImport(AuthenticationServices)
+        SignInWithAppleButton(.signIn, onRequest: configure, onCompletion: complete)
+            .signInWithAppleButtonStyle(.black)
+            .frame(height: 44)
+            .frame(maxWidth: .infinity)
+            .clipShape(Capsule())
+            .accessibilityIdentifier(UIIdentifiers.onlineRegisterWithApple)
+        #endif
     }
 
     #if canImport(AuthenticationServices)
-    private func configureAppleSignIn(_ request: ASAuthorizationAppleIDRequest) {
+    private func configure(_ request: ASAuthorizationAppleIDRequest) {
         request.requestedScopes = [.fullName]
-        let nonce = UUID().uuidString.lowercased()
-        appleSignInNonce = nonce
-        request.nonce = SHA256.hash(data: Data(nonce.utf8))
-            .map { String(format: "%02x", $0) }
-            .joined()
+        let value = UUID().uuidString.lowercased()
+        nonce = value
+        request.nonce = SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
-    private func handleAppleSignIn(_ result: Result<ASAuthorization, Error>) {
+    private func complete(_ result: Result<ASAuthorization, Error>) {
+        defer { nonce = nil }
         switch result {
         case let .success(authorization):
             guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential else {
@@ -516,22 +477,15 @@ extension LobbyView {
                 return
             }
             guard let tokenData = credential.identityToken,
-                  let identityToken = String(data: tokenData, encoding: .utf8),
-                  let nonce = appleSignInNonce else {
+                  let identityToken = String(data: tokenData, encoding: .utf8), let nonce else {
                 viewModel.errorText = String(localized: "Apple sign-in did not return a verifiable identity.")
                 return
             }
-            viewModel.completeAppleRegistration(
-                identityToken: identityToken,
-                nonce: nonce,
-                fullName: credential.fullName
-            )
+            viewModel.completeAppleRegistration(identityToken: identityToken, nonce: nonce, fullName: credential.fullName)
         case let .failure(error):
-            if let authorizationError = error as? ASAuthorizationError,
-               authorizationError.code == .canceled {
-                return
+            if (error as? ASAuthorizationError)?.code != .canceled {
+                viewModel.errorText = error.localizedDescription
             }
-            viewModel.errorText = error.localizedDescription
         }
     }
     #endif

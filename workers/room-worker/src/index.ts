@@ -1,5 +1,7 @@
 import { commandIdentity, MutationQueue, type StoredCommand, type CommandReceipt } from "./command-contract";
 import { publicConfiguration, publicTableEntry, setPlayerReady } from "./public-tables";
+import { clubEnabled, clubRequest, type ClubEnv } from "./club-ledger";
+export { ClubLedger } from "./club-ledger";
 export { PublicTableDirectory } from "./public-directory";
 import {
   type CreateRoomInput,
@@ -56,7 +58,7 @@ import {
   publicAccount
 } from "./account-state";
 import { verifyAppleIdentityToken } from "./apple-auth";
-import { Container, getRandom } from "@cloudflare/containers";
+import { Container, getContainer, getRandom } from "@cloudflare/containers";
 import {
   type AuthoritativeEngineBinding,
   applyAuthoritativeCommand,
@@ -98,12 +100,13 @@ const appleAppSiteAssociation = {
   }
 };
 
-export interface Env {
+export interface Env extends ClubEnv {
   LOBBY?: DurableObjectNamespace;
   ROOMS: DurableObjectNamespace;
   /// Authenticated account + game index, keyed by the server-issued accountID.
   ACCOUNTS: DurableObjectNamespace;
   ENGINE: DurableObjectNamespace<PreferansEngineContainer>;
+  ENGINE_INSTANCE_NAME?: string;
   APPLE_CLIENT_ID?: string;
   REQUEST_LIMIT?: RateLimit;
 }
@@ -230,6 +233,18 @@ export default {
 
       if (request.method === "DELETE" && url.pathname === "/v2/account") {
         return deleteAuthenticatedAccount(request, env);
+      }
+
+      if ((request.method === "GET" && url.pathname === "/v2/club") ||
+          (request.method === "POST" && url.pathname === "/v2/club/transactions")) {
+        const account = await authenticateAccount(request, env);
+        if (!clubEnabled(env)) return json({ enabled: false });
+        const transaction = request.method === "POST"
+          ? await readJSON<{ transactionID?: unknown; environment?: unknown }>(request)
+          : {};
+        return json(await clubRequest(env, request.method === "POST" ? "/verify" : "/status", {
+          ...transaction, accountID: account.accountID
+        }));
       }
 
       if (
@@ -429,9 +444,13 @@ export class PreferansTable {
       if (request.method === "POST" && url.pathname === "/seats/fill-bots") {
         const body = await readJSON<FillBotsBody>(request);
         const room = await this.loadRequiredRoom();
-        if (room.visibility === "public") throw new RoomStateError("public_humans_only", "Public tables wait for human players.", 409);
         authorizeHostSeat(room, String(body.accountID ?? ""), body.playerID, body.seatToken);
-        let updated = fillOpenSeatsWithBots(room);
+        const publicTable = room.visibility === "public";
+        const connected = new Set(this.activePlayerIDs());
+        if (publicTable && humanPeers(room).filter(peer => connected.has(peerID(peer))).length < 2) {
+          throw new RoomStateError("public_bot_requires_two_players", "Two connected players are needed before adding a bot.", 409);
+        }
+        let updated = fillOpenSeatsWithBots(room, undefined, publicTable ? 1 : undefined);
         if (updated !== room) {
           updated = await createAuthoritativeGame(updated, this.engine());
         }
@@ -445,7 +464,7 @@ export class PreferansTable {
           );
           await this.fanOutToLibraries(updated);
         }
-        return json(publicRoom(updated));
+        return json(publicRoom(updated, String(body.accountID ?? "")));
       }
 
       if (request.method === "POST" && (url.pathname === "/ready" || url.pathname === "/leave")) {
@@ -541,6 +560,13 @@ export class PreferansTable {
 
       if (request.method === "GET" && url.pathname === "/summary") {
         return json(publicRoom(await this.loadRequiredRoom()));
+      }
+
+      // Internal only: the ledger confirms a durable first deal after an uncertain write.
+      if (request.method === "GET" && url.pathname === "/billing-status") {
+        const room = await this.loadRequiredRoom();
+        return json({ tableID: room.authoritativeTableID,
+          started: room.clubAdmissionID != null && room.clubAdmissionID === room.authoritativeTableID });
       }
 
       if (request.method === "GET" && url.pathname.endsWith("/socket")) {
@@ -671,6 +697,7 @@ export class PreferansTable {
         return;
       }
       let updated: RoomState;
+      let reservedClubEntry = false;
       try {
         if (room.status === "abandoned" || room.status === "finished") {
           throw new RoomStateError("table_closed", "This table has ended.", 409);
@@ -679,12 +706,20 @@ export class PreferansTable {
           validateStartDealAuthority(room, sender, new Set(this.activePlayerIDs()));
         }
         const transitioned = await applyAuthoritativeCommand(room, sender, command, this.engine());
+        if (room.status === "lobby" && transitioned.status === "playing" && clubEnabled(this.env)) {
+          await clubRequest(this.env, "/admit", {
+            tableID: room.authoritativeTableID, roomCode: room.roomCode,
+            accountIDs: humanPeers(room).map(peer => peer.accountID)
+          });
+          transitioned.clubAdmissionID = room.authoritativeTableID;
+          reservedClubEntry = true;
+        }
         updated = recordRelay(transitioned, {
           senderPlayerID, recipientPlayerIDs: humanPeers(transitioned).map(peerID), message: payload.message
         }).room;
       } catch (error) {
         // Infrastructure failures are uncertain/retryable, never permanent rejections.
-        if (!(error instanceof RoomStateError) || error.status >= 500) throw error;
+        if (!(error instanceof RoomStateError || error instanceof AccountStateError) || error.status >= 500) throw error;
         const receipt: CommandReceipt = {
           tableID: room.authoritativeTableID!, clientNonce: identity.nonce,
           sequence: room.authoritativeSequence ?? 0, status: "rejected",
@@ -700,6 +735,11 @@ export class PreferansTable {
         sequence: updated.authoritativeSequence!, status: "accepted"
       };
       await this.commitRoom(updated, identity.key, { fingerprint: identity.fingerprint, receipt, command });
+      if (reservedClubEntry) {
+        try {
+          await clubRequest(this.env, "/settle", { tableID: updated.clubAdmissionID, roomCode: room.roomCode });
+        } catch { /* The ledger alarm reconciles the durable room marker. */ }
+      }
       this.sendReceipt(updated, senderPlayerID, receipt);
       this.broadcastAuthoritativeProjections(updated, updated.relaySequence, new Date().toISOString());
       await this.broadcastPresence(updated);
@@ -724,7 +764,9 @@ export class PreferansTable {
   protected engine(): AuthoritativeEngineBinding {
     return {
       fetch: async (path, body) => {
-        const container = await getRandom(this.env.ENGINE, 3);
+        const container = this.env.ENGINE_INSTANCE_NAME
+          ? getContainer(this.env.ENGINE, this.env.ENGINE_INSTANCE_NAME)
+          : await getRandom(this.env.ENGINE, 3);
         return container.fetch(`http://engine${path}`, {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -1240,6 +1282,7 @@ async function deleteAuthenticatedAccount(request: Request, env: Env): Promise<R
     }
   }
 
+  if (env.CLUB) await clubRequest(env, "/delete-account", { accountID: account.accountID });
   const deleteResponse = await accountStub.fetch("https://account/delete", { method: "DELETE" });
   if (!deleteResponse.ok) {
     throw new AccountStateError("account_error", "Could not delete the account.", deleteResponse.status);
@@ -1298,7 +1341,7 @@ function createRoomInput(roomCode: string, body: CreateRoomBody, account: Public
   };
   if (body.visibility === "public") {
     if (seats.some(peer => peer.accountID.startsWith(BOT_ACCOUNT_PREFIX))) {
-      throw new RoomStateError("public_humans_only", "Public tables are for human players.");
+      throw new RoomStateError("public_humans_only", "Open a public table with empty seats. The host can add a bot after a second player connects.");
     }
     configuration = publicConfiguration(body.variant, (body.match as { poolTarget?: unknown })?.poolTarget, seats.length);
   }

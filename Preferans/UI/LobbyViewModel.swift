@@ -229,7 +229,7 @@ public final class LobbyViewModel: ObservableObject {
         }
     }
 
-    public func prepareOnlineTableCreation(publicTablesAvailable: Bool = false) {
+    public func prepareOnlineTableCreation(publicTablesAvailable: Bool = true) {
         onlineIntent = .createTable
         errorText = nil
         infoText = nil
@@ -239,6 +239,12 @@ public final class LobbyViewModel: ObservableObject {
         if onlineTableVisibility == .publicTable {
             onlineComposition = OnlineSeatSlot.defaultComposition(count: onlineComposition.count)
         }
+    }
+
+    public func prepareOnlineTableSearch() {
+        onlineIntent = .findTable
+        errorText = nil
+        infoText = nil
     }
 
     public func joinPublicTable(_ table: PublicOnlineTable) {
@@ -334,12 +340,15 @@ public final class LobbyViewModel: ObservableObject {
         cloudOnlineSession = nil
     }
 
-    public func handleInviteURL(_ url: URL) {
-        guard let roomCode = PreferansInviteLink.roomCode(from: url) else { return }
+    @discardableResult
+    public func handleInviteURL(_ url: URL) -> Bool {
+        guard let roomCode = PreferansInviteLink.roomCode(from: url) else { return false }
         lobbyMode = .online
+        onlineIntent = .findTable
         onlineJoinRoomCode = roomCode
         errorText = nil
         infoText = String(localized: "Invite \(roomCode) is ready — tap Join to take a seat.")
+        return true
     }
 
     public var pendingJoinRoomCode: String? {
@@ -366,11 +375,9 @@ public final class LobbyViewModel: ObservableObject {
         formatter.style = .medium
         let formattedName = fullName.map { formatter.string(from: $0) }?
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        let displayName = formattedName?.isEmpty == false ? formattedName! : resolvedOnlineDisplayName
-        guard !displayName.isEmpty else {
-            errorText = String(localized: "Enter your name to play online.")
-            return
-        }
+        let savedName = resolvedOnlineDisplayName
+        let displayName = formattedName.flatMap { $0.isEmpty ? nil : $0 }
+            ?? (savedName.isEmpty ? String(localized: "Player") : savedName)
         registerOnlineAccount {
             try await self.accountClient.registerApple(
                 identityToken: identityToken,
@@ -401,6 +408,7 @@ public final class LobbyViewModel: ObservableObject {
     }
 
     private func clearOnlineAccountData(removeDisplayName: Bool) {
+        ClubMembership.shared.disconnect()
         registeredOnlineAccount = nil
         onlineAccountSessionToken = nil
         accountSessionStore.remove()
@@ -518,7 +526,7 @@ public final class LobbyViewModel: ObservableObject {
                 let session = try await operation()
                 await session.start()
                 cloudOnlineSession = session
-                onlineJoinRoomCode = session.roomCode
+                onlineJoinRoomCode = ""
             } catch {
                 errorText = error.localizedDescription
             }

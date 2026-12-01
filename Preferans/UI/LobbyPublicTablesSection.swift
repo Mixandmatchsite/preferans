@@ -10,6 +10,7 @@ struct LobbyPublicTablesSection: View {
     @State private var playerCount = 0
     @State private var poolLength = 0
     @State private var showsPlaying = false
+    @State private var showsFilters = false
     @State private var selectedTable: PublicOnlineTable?
 
     private var filtered: [PublicOnlineTable] {
@@ -34,23 +35,23 @@ struct LobbyPublicTablesSection: View {
                 .accessibilityLabel("Refresh tables")
                 .accessibilityIdentifier("online.refreshTables")
             }
-            ViewThatFits(in: .horizontal) {
-                HStack { variantFilter; playerFilter; poolFilter }
-                VStack(alignment: .leading) { variantFilter; HStack { playerFilter; poolFilter } }
+            DisclosureGroup("Filters", isExpanded: $showsFilters) {
+                ViewThatFits(in: .horizontal) {
+                    HStack { variantFilter; playerFilter; poolFilter }
+                    VStack(alignment: .leading) { variantFilter; HStack { playerFilter; poolFilter } }
+                }
+                Picker("Table status", selection: $showsPlaying) {
+                    Text("Waiting for players").tag(false)
+                    Text("In progress").tag(true)
+                }
+                .modifier(LobbyChoiceControlStyle())
             }
-            Picker("Table status", selection: $showsPlaying) {
-                Text("Waiting for players").tag(false)
-                Text("In progress").tag(true)
-            }
-            .modifier(LobbyChoiceControlStyle())
+            .foregroundStyle(theme.textSecondary)
 
-            if viewModel.onlineAccountSessionToken == nil {
-                Text("Sign in or continue as a guest to find players.")
-                    .font(.subheadline).foregroundStyle(theme.textSecondary)
-            } else if let error = lobby.errorText {
+            if let error = lobby.errorText {
                 Text(error).font(.footnote).foregroundStyle(theme.error)
                 Button("Try again") { Task { await refresh() } }.buttonStyle(.feltSecondary)
-            } else if !lobby.hasLoaded && lobby.isLoading {
+            } else if !lobby.hasLoaded {
                 ProgressView("Finding tables…").tint(theme.accentStrong)
             } else if filtered.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
@@ -61,7 +62,7 @@ struct LobbyPublicTablesSection: View {
                         .font(.headline).foregroundStyle(theme.textPrimary)
                     Text("Try another filter or open a table for other players to join.")
                         .font(.footnote).foregroundStyle(theme.textSecondary)
-                    Button("Create a table") { viewModel.prepareOnlineTableCreation(publicTablesAvailable: lobby.hasLoaded && lobby.errorText == nil) }
+                    Button("Create a table") { viewModel.prepareOnlineTableCreation() }
                         .buttonStyle(.feltPrimary)
                 }.padding(.vertical, 8)
             } else {
@@ -166,7 +167,7 @@ struct LobbyPublicTablesSection: View {
             HStack {
                 Text(LobbyFormat.variantDisplayName(table.variant)).font(.headline)
                 Spacer(minLength: 4)
-                Text(verbatim: "\(table.players.count)/\(table.maxPlayers)")
+                Text(verbatim: "\(table.maxPlayers - table.openSeats)/\(table.maxPlayers)")
                     .font(.headline.monospacedDigit()).foregroundStyle(theme.accentStrong)
             }
             HStack {

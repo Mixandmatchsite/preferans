@@ -1,0 +1,41 @@
+{
+  "identifier": "PreferansClub",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA"
+  },
+  "subscriptionGroups": [
+    {
+      "id": "22490908",
+      "localizations": [],
+      "name": "Preferans Club",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "4.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6824264029",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Unlimited online pulkas for you and your whole table.",
+              "displayName": "Preferans Club",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.mixandmatch.preferans.club.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Preferans Club Monthly",
+          "subscriptionGroupID": "22490908",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": { "major": 4, "minor": 0 }
+}

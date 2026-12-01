@@ -8,6 +8,8 @@ preview_urls = false
 
 [vars]
 APPLE_CLIENT_ID = "com.mixandmatch.preferans"
+CLUB_ENABLED = "false"
+CLUB_STORE_ENVIRONMENT = "Production"
 
 [[durable_objects.bindings]]
 name = "ROOMS"
@@ -25,6 +27,10 @@ class_name = "PreferansEngineContainer"
 name = "LOBBY"
 class_name = "PublicTableDirectory"
 
+[[durable_objects.bindings]]
+name = "CLUB"
+class_name = "ClubLedger"
+
 [[containers]]
 class_name = "PreferansEngineContainer"
 image = "registry.cloudflare.com/df302a84563143eb92fc75a7277079ec/preferans-engine@sha256:2aef1184f568365af0d18f0054193590cbf44ef389a128a964add72ba9b091bf"
@@ -33,6 +39,10 @@ max_instances = 3
 [[migrations]]
 tag = "owner-v1-bootstrap"
 new_sqlite_classes = ["PreferansTable", "PlayerAccountV2", "PreferansEngineContainer", "PublicTableDirectory"]
+
+[[migrations]]
+tag = "owner-v2-club-ledger"
+new_sqlite_classes = ["ClubLedger"]
 
 [[ratelimits]]
 name = "REQUEST_LIMIT"

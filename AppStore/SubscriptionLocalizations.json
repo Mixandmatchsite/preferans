@@ -1,0 +1,30 @@
+{
+  "productID": "com.mixandmatch.preferans.club.monthly",
+  "groupDisplayName": "Preferans Club",
+  "localizations": {
+    "ca": {"name": "Preferans Club mensual", "description": "Joc en línia sense límits per a tota la taula."},
+    "cs": {"name": "Preferans Club na měsíc", "description": "Neomezené online hraní pro celý stůl."},
+    "da": {"name": "Preferans Club månedligt", "description": "Ubegrænset onlinespil for hele bordet."},
+    "de-DE": {"name": "Preferans Club monatlich", "description": "Unbegrenzt online spielen für den ganzen Tisch."},
+    "el": {"name": "Preferans Club (μηνιαίο)", "description": "Απεριόριστο παιχνίδι online για όλο το τραπέζι."},
+    "en-GB": {"name": "Preferans Club Monthly", "description": "Unlimited online pulkas for the whole table."},
+    "en-US": {"name": "Preferans Club", "description": "Unlimited online pulkas for you and your whole table."},
+    "es-ES": {"name": "Preferans Club mensual", "description": "Partidas online ilimitadas para toda la mesa."},
+    "fi": {"name": "Preferans Club kuukausitilaus", "description": "Rajattomasti verkkopelejä koko pöydälle."},
+    "fr-FR": {"name": "Preferans Club mensuel", "description": "Parties en ligne illimitées pour toute la table."},
+    "hr": {"name": "Preferans Club mjesečno", "description": "Neograničena online igra za cijeli stol."},
+    "hu": {"name": "Preferans Club havonta", "description": "Korlátlan online játék az egész asztalnak."},
+    "it": {"name": "Preferans Club mensile", "description": "Partite online illimitate per tutto il tavolo."},
+    "nl-NL": {"name": "Preferans Club per maand", "description": "Onbeperkt online spelen voor de hele tafel."},
+    "no": {"name": "Preferans Club månedlig", "description": "Ubegrenset nettspill for hele bordet."},
+    "pl": {"name": "Preferans Club miesięcznie", "description": "Gra online bez limitu dla całego stołu."},
+    "pt-PT": {"name": "Preferans Club mensal", "description": "Jogos online ilimitados para toda a mesa."},
+    "ro": {"name": "Preferans Club lunar", "description": "Joc online nelimitat pentru toată masa."},
+    "ru": {"name": "Preferans Club", "description": "Онлайн без лимита для вас и всего стола."},
+    "sk": {"name": "Preferans Club mesačne", "description": "Neobmedzené online hranie pre celý stôl."},
+    "sl-SI": {"name": "Preferans Club mesečno", "description": "Neomejene spletne igre za vse za mizo."},
+    "sv": {"name": "Preferans Club per månad", "description": "Obegränsat onlinespel för hela bordet."},
+    "tr": {"name": "Preferans Club Aylık", "description": "Tüm masa için sınırsız çevrimiçi oyun."},
+    "uk": {"name": "Preferans Club", "description": "Онлайн без ліміту для вас і всього столу."}
+  }
+}

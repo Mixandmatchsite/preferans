@@ -1,0 +1,4 @@
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+RewriteEngine On
+RewriteRule ^[A-Za-z0-9]{4,12}/?$ index.php [L]

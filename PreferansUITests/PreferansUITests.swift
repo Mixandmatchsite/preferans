@@ -48,7 +48,7 @@ final class PreferansUITests: XCTestCase {
         robot.waitForElement(UIIdentifiers.screenOnboarding)
 
         let recorder = MatchScreenshotRecorder(testCase: self, app: app)
-        for index in 0..<4 {
+        for index in 0..<5 {
             let continueButton = app.descendants(matching: .any)[UIIdentifiers.onboardingContinue]
             let description = app.staticTexts[UIIdentifiers.onboardingSlideDescription(index)]
             let page = app.scrollViews[UIIdentifiers.onboardingSlide(index)]

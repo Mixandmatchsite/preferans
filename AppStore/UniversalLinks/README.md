@@ -1,5 +1,16 @@
 # Universal Links
 
+Build 38 production invites use `https://guruofcards.com/apps/preferans/join/{ROOM_CODE}`.
+Deploy the `guruofcards/join` fallback only to `/apps/preferans/join/`, and merge
+the Preferans route into the domain's `/.well-known/apple-app-site-association`
+if other apps already use that file. It must return JSON without a redirect.
+The web page also opens the existing app scheme for older installs, or displays
+the code for manual entry. The client accepts older links to the current owner
+Worker, but not rooms on the retired backend. Debug QA links stay on their
+own backends.
+
+## Historical domains
+
 Host `apple-app-site-association` at:
 
 ```text

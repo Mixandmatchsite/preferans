@@ -47,6 +47,8 @@ struct PreferansApp: App {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains(UITestFlags.previewSettlement) {
             SettlementPreviewGallery()
+        } else if ProcessInfo.processInfo.arguments.contains("-uiTestClubReview") {
+            ClubReviewPreview()
         } else {
             RootLaunchView()
         }

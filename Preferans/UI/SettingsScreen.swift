@@ -21,18 +21,39 @@ public struct SettingsScreen: View {
     @State private var isDeletingAccount = false
     @State private var accountDeletionError: String?
     @State private var accountStatusText = Self.accountStatusText()
-
     private let onDeleteOnlineAccount: (@MainActor () async throws -> Void)?
+    private let clubLobby: LobbyViewModel?
 
     public init(
         onDeleteOnlineAccount: (@MainActor () async throws -> Void)? = nil
     ) {
         self.onDeleteOnlineAccount = onDeleteOnlineAccount
+        clubLobby = nil
+    }
+
+    init(viewModel: LobbyViewModel, onDeleteOnlineAccount: @escaping @MainActor () async throws -> Void) {
+        self.onDeleteOnlineAccount = onDeleteOnlineAccount
+        clubLobby = viewModel
     }
 
     public var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    NavigationLink {
+                        if let clubLobby {
+                            ClubOfferScreen(viewModel: clubLobby)
+                        } else {
+                            ClubAccessCard(sessionToken: OnlineAccountSessionStore.token())
+                        }
+                    } label: {
+                        Label(ClubCopy.text(.join), systemImage: "suit.club.fill")
+                            .fontWeight(.semibold)
+                            .foregroundStyle(theme.accentStrong)
+                    }
+                    .accessibilityIdentifier("settings.club")
+                }
+                .listRowBackground(theme.panel)
                 appearanceSection
                 tableSection
                 languageSection

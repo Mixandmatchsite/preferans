@@ -184,12 +184,13 @@ public struct GameOverCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .accessibilityIdentifier(UIIdentifiers.gameOverStandingPlayer(rank: index + 1))
-                        Text(ScoreFormatting.balance(standing.balance))
-                            .monospacedDigit()
-                            .fixedSize()
-                            .accessibilityLabel("Balance")
-                            .accessibilityValue(ScoreFormatting.balance(standing.balance))
-                            .accessibilityIdentifier(UIIdentifiers.gameOverStandingBalance(rank: index + 1))
+                        BalanceText(
+                            standing.balance,
+                            tone: .inherited,
+                            accessibilityLabel: Text("Balance"),
+                            accessibilityID: UIIdentifiers.gameOverStandingBalance(rank: index + 1)
+                        )
+                        .fixedSize()
                     }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(theme.textPrimary)

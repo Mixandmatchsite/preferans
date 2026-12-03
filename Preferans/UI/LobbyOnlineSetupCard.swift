@@ -66,12 +66,12 @@ extension LobbyView {
 
     private var onlineCreateSection: some View {
         Group {
-            onlinePanel(title: "Who can join?", icon: "person.2.fill") {
+            SectionPanel(Text("Who can join?"), systemImage: "person.2.fill") {
                 Picker("Who can join?", selection: $viewModel.onlineTableVisibility) {
                     Text("Public table").tag(OnlineTableVisibility.publicTable)
                     Text("Invite only").tag(OnlineTableVisibility.privateTable)
                 }
-                .modifier(LobbyChoiceControlStyle())
+                .adaptivePickerStyle()
                 Group {
                     if viewModel.onlineTableVisibility == .publicTable {
                         Text("Other players can find your table without an invitation.")
@@ -88,7 +88,7 @@ extension LobbyView {
     /// non-host seat, whether it's an open invite or a bot. Entirely separate
     /// from the local `seats` roster.
     private var onlineVariantSection: some View {
-        onlinePanel(title: "Variant", icon: "slider.horizontal.3") {
+        SectionPanel(Text("Variant"), systemImage: "slider.horizontal.3") {
             variantControls
             pulkaLimitPicker
             if viewModel.onlineTableVisibility == .privateTable { raspasyControls }
@@ -108,7 +108,7 @@ extension LobbyView {
                         Text(variantTitle(variant)).tag(variant)
                     }
                 }
-                .modifier(LobbyChoiceControlStyle())
+                .adaptivePickerStyle()
                 .accessibilityIdentifier(UIIdentifiers.onlineVariantPicker)
             }
 
@@ -170,7 +170,7 @@ extension LobbyView {
     }
 
     private var onlineCompositionSection: some View {
-        onlinePanel(title: "Seats", icon: "person.3.fill") {
+        SectionPanel(Text("Seats"), systemImage: "person.3.fill") {
             onlineTableSizeRow
             if viewModel.onlineTableVisibility == .privateTable {
                 VStack(spacing: 6) {
@@ -314,7 +314,7 @@ extension LobbyView {
 
     @ViewBuilder
     private var onlineIdentitySection: some View {
-        onlinePanel(title: "Play online", icon: "person.crop.circle.fill") {
+        SectionPanel(Text("Play online"), systemImage: "person.crop.circle.fill") {
             if viewModel.isOnlineRoomLoading {
                 ProgressView("Signing in…")
                     .tint(theme.accentStrong)
@@ -346,7 +346,7 @@ extension LobbyView {
     /// ready-to-join row doubles as the single join trigger — the field on
     /// its own can't be "submitted invalid", so no second button is needed.
     private var onlineJoinSection: some View {
-        onlinePanel(title: "Join a table", icon: "ticket.fill") {
+        SectionPanel(Text("Join a table"), systemImage: "ticket.fill") {
             if let pendingCode = viewModel.pendingJoinRoomCode {
                 readyToJoinRow(code: pendingCode)
             }

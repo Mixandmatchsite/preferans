@@ -45,7 +45,7 @@ struct LobbyPublicTablesSection: View {
                     Text("Waiting for players").tag(false)
                     Text("In progress").tag(true)
                 }
-                .modifier(LobbyChoiceControlStyle())
+                .adaptivePickerStyle()
             }
             .foregroundStyle(theme.textSecondary)
 

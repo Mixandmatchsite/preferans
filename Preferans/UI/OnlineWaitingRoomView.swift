@@ -513,11 +513,7 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
     }
 
     private func sectionLabel(_ text: LocalizedStringKey) -> some View {
-        Text(text)
-            .font(.caption2.weight(.semibold))
-            .tracking(1.2)
-            .textCase(.uppercase)
-            .foregroundStyle(theme.accent)
+        EyebrowLabel(Text(text), textStyle: .caption2)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 

@@ -93,13 +93,15 @@ struct DealScoreDeltaView: View {
                     .foregroundStyle(theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
-                Text(ScoreFormatting.balance(row.balance))
-                    .font(.caption.monospacedDigit().weight(.bold))
-                    .foregroundStyle(balanceColor(for: row))
-                    .fixedSize()
-                    .accessibilityLabel("Balance")
-                    .accessibilityValue(ScoreFormatting.balance(row.balance))
-                    .accessibilityIdentifier(UIIdentifiers.dealBalanceDelta(row.player))
+                // Any movement is news in a per-deal change: accent above zero.
+                BalanceText(
+                    row.balance,
+                    tone: .accent,
+                    font: .caption.weight(.bold),
+                    accessibilityLabel: Text("Balance"),
+                    accessibilityID: UIIdentifiers.dealBalanceDelta(row.player)
+                )
+                .fixedSize()
             }
             Text("Pool \(signed(row.pool)) · Mountain \(signed(row.mountain))")
                 .font(.caption2)
@@ -122,14 +124,7 @@ struct DealScoreDeltaView: View {
         }
     }
 
-    private func balanceColor(for row: DealScoreDeltaRow) -> Color {
-        let delta = row.balance
-        if delta > 0 { return theme.accentStrong }
-        if delta < 0 { return theme.error }
-        return theme.textSecondary
-    }
-
     private func signed(_ value: Int) -> String {
-        value > 0 ? "+\(value)" : "\(value)"
+        ScoreFormat.signedInteger(value)
     }
 }

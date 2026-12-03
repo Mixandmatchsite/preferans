@@ -84,11 +84,7 @@ struct OnlineGameSummarySheet: View {
                         }
                     }
 
-                    Text("Final balances")
-                        .font(.caption2.weight(.semibold))
-                        .tracking(1.2)
-                        .textCase(.uppercase)
-                        .foregroundStyle(theme.accent)
+                    EyebrowLabel(Text("Final balances"), textStyle: .caption2)
 
                     VStack(spacing: 8) {
                         ForEach(rows) { row in
@@ -99,13 +95,7 @@ struct OnlineGameSummarySheet: View {
                                     .foregroundStyle(theme.textPrimary)
                                 Spacer()
                                 if let balance = row.balance {
-                                    Text(ScoreFormatting.balance(balance))
-                                        .font(.headline.monospacedDigit())
-                                        .foregroundStyle(
-                                            balance > 0.05
-                                                ? theme.success
-                                                : (balance < -0.05 ? theme.error : theme.textSecondary)
-                                        )
+                                    BalanceText(balance, font: .headline)
                                 }
                             }
                             .padding(10)

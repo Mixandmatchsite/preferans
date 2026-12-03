@@ -59,20 +59,16 @@ struct ViewerHandRail: View {
     }
 
     private var actorAccessibilityMarker: some View {
-        Text("Acting")
-            .frame(width: 0, height: 0)
-            .clipped()
-            .opacity(0)
-            .accessibilityIdentifier(UIIdentifiers.seatCurrentActor(viewer))
+        AccessibilityProbe(Text("Acting"), accessibilityID: UIIdentifiers.seatCurrentActor(viewer))
     }
 
     private var viewerAccessibilityLabel: some View {
-        Text(AccessibilityStrings.viewerLabelPrefix + viewerDisplayName)
-            .font(.caption2)
-            .frame(width: 1, height: 1)
-            .clipped()
-            .opacity(0.001)
-            .accessibilityIdentifier(UIIdentifiers.viewerLabel)
+        AccessibilityProbe(
+            Text(verbatim: AccessibilityStrings.viewerLabelPrefix + viewerDisplayName),
+            accessibilityID: UIIdentifiers.viewerLabel,
+            footprint: .pixel(opacity: 0.001, clipped: true)
+        )
+        .font(.caption2)
     }
 
     private var namePlate: some View {
@@ -129,45 +125,23 @@ struct ViewerHandRail: View {
     }
 
     private func lastActionPill(_ action: RecentAction) -> some View {
-        HStack(spacing: 4) {
+        StatusPill(tone: .outline, accessibilityID: UIIdentifiers.seatLastAction(action.player)) {
             action.label.glyph(emphasis: .seat)
-                .font(.caption2.weight(.bold))
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 1)
-        .background(Capsule().fill(theme.accent.opacity(0.20)))
-        .overlay(
-            Capsule().strokeBorder(theme.accent.opacity(0.45), lineWidth: 0.5)
-        )
-        .accessibilityIdentifier(UIIdentifiers.seatLastAction(action.player))
     }
 
     @ViewBuilder
     private var statusPill: some View {
         if seat.isCurrentActor {
-            Text(isSpectating ? LocalizedStringKey("Watching") : LocalizedStringKey("Your turn"))
-                .font(.caption2.bold())
-                .padding(.horizontal, 6)
-                .padding(.vertical, 1)
-                .foregroundStyle(theme.onAccent)
-                .background(theme.accentStrong, in: Capsule())
-                .accessibilityIdentifier(UIIdentifiers.seatCurrentActor(seat.player))
+            StatusPill(
+                Text(isSpectating ? LocalizedStringKey("Watching") : LocalizedStringKey("Your turn")),
+                tone: .accent,
+                accessibilityID: UIIdentifiers.seatCurrentActor(seat.player)
+            )
         } else if seat.role == .sittingOut {
-            Text("Sitting out")
-                .font(.caption2)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 1)
-                .foregroundStyle(theme.textSecondary)
-                .background(theme.shade.opacity(0.30), in: Capsule())
-                .accessibilityIdentifier(UIIdentifiers.seatRole(seat.player))
+            StatusPill(Text("Sitting out"), tone: .muted, accessibilityID: UIIdentifiers.seatRole(seat.player))
         } else if seat.isDealer {
-            Text("Dealer")
-                .font(.caption2)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 1)
-                .foregroundStyle(theme.textSecondary)
-                .background(theme.shade.opacity(0.30), in: Capsule())
-                .accessibilityIdentifier(UIIdentifiers.seatDealer(seat.player))
+            StatusPill(Text("Dealer"), tone: .muted, accessibilityID: UIIdentifiers.seatDealer(seat.player))
         }
     }
 }

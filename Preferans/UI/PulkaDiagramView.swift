@@ -172,7 +172,7 @@ public struct PulkaDiagramView: View {
                 statCell(label: "Г", value: "\(score.mountain(for: player))",
                          tint: score.mountain(for: player) > 0 ? theme.error : theme.textPrimary)
             }
-            Text(ScoreFormatting.balance(balance))
+            Text(verbatim: ScoreFormat.signedDecimal(balance))
                 .font(.caption.bold().monospacedDigit())
                 .foregroundStyle(balanceColor)
                 .padding(.horizontal, 6)

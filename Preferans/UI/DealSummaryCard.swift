@@ -74,12 +74,13 @@ struct DealSummaryCard: View {
     private var resultColumn: some View {
         VStack(spacing: 14) {
             VStack(spacing: 6) {
-                Text(LocalizedStringKey(result.settlement == nil ? "Deal complete" : "Agreed result"))
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(theme.accentStrong)
-                    .tracking(1.4)
-                    .textCase(.uppercase)
-                    .accessibilityIdentifier(UIIdentifiers.dealResultStatus)
+                EyebrowLabel(
+                    Text(LocalizedStringKey(result.settlement == nil ? "Deal complete" : "Agreed result")),
+                    tone: .accentStrong,
+                    weight: .bold,
+                    tracking: 1.4
+                )
+                .accessibilityIdentifier(UIIdentifiers.dealResultStatus)
                 Localized.dealResultHeadline(result, in: projection)
                     .font(.headline)
                     .foregroundStyle(theme.textPrimary)

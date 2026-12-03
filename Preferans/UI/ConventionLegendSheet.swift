@@ -143,11 +143,7 @@ struct ConventionLegendSheet: View {
 
     private var compactVariantPicker: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("rules.convention")
-                .font(.caption.weight(.bold))
-                .tracking(1.2)
-                .foregroundStyle(theme.accent)
-                .textCase(.uppercase)
+            EyebrowLabel(Text("rules.convention"), weight: .bold)
             Picker("rules.convention", selection: $selection) {
                 ForEach(PreferansVariant.allCases) { variant in
                     Text(variant.title).tag(variant)

@@ -425,7 +425,7 @@ public struct LobbyView: View {
     }
 
     private var localTableCard: some View {
-        card(title: "At this table", icon: "person.3.fill") {
+        SectionPanel(Text("At this table"), systemImage: "person.3.fill", style: .headline) {
             VStack(spacing: usesTabletLobby ? 14 : 8) {
                 botCountStepper
 
@@ -593,17 +593,13 @@ public struct LobbyView: View {
 
     private var botSpeedPicker: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Bot speed")
-                .font(.caption.weight(.semibold))
-                .tracking(1.0)
-                .textCase(.uppercase)
-                .foregroundStyle(theme.accent)
+            EyebrowLabel(Text("Bot speed"), tracking: 1.0)
             Picker("Bot speed", selection: $viewModel.botSpeed) {
                 ForEach(BotMoveSpeed.allCases) { speed in
                     Text(speed.label).tag(speed)
                 }
             }
-            .modifier(LobbyChoiceControlStyle())
+            .adaptivePickerStyle()
             .accessibilityIdentifier(UIIdentifiers.lobbyBotSpeedPicker)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -632,11 +628,7 @@ public struct LobbyView: View {
         )
 
         return VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .tracking(1.0)
-                .textCase(.uppercase)
-                .foregroundStyle(theme.accent)
+            EyebrowLabel(Text(title), tracking: 1.0)
             Picker(title, selection: $viewModel.pulkaLimit) {
                 ForEach(PulkaLimit.allCases) { limit in
                     if usesTableTotal, limit != .custom {
@@ -646,7 +638,7 @@ public struct LobbyView: View {
                     }
                 }
             }
-            .modifier(LobbyChoiceControlStyle())
+            .adaptivePickerStyle()
             .accessibilityIdentifier(UIIdentifiers.matchPoolTarget)
 
             if viewModel.pulkaLimit == .custom {
@@ -710,42 +702,15 @@ public struct LobbyView: View {
         identifier: String
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .tracking(1.0)
-                .textCase(.uppercase)
-                .foregroundStyle(theme.accent)
+            EyebrowLabel(Text(title), tracking: 1.0)
             Picker(title, selection: selection) {
                 ForEach(Array(choices.enumerated()), id: \.offset) { _, choice in
                     Text(verbatim: choice.1).tag(choice.0)
                 }
             }
-            .modifier(LobbyChoiceControlStyle())
+            .adaptivePickerStyle()
             .accessibilityIdentifier(identifier)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func card<Content: View>(title: LocalizedStringKey, icon: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .foregroundStyle(theme.accentStrong)
-                Text(title)
-                    .font(.headline)
-                    .foregroundStyle(theme.textPrimary)
-            }
-            content()
-        }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(theme.shade.opacity(0.30))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .strokeBorder(theme.accent.opacity(0.22), lineWidth: 0.5)
-        )
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -786,23 +751,5 @@ public struct LobbyView: View {
                 viewModel.setBotProfile(profile, at: index)
             }
         )
-    }
-}
-
-/// Long segmented choices stop fitting at accessibility text sizes. Native
-/// menus preserve the full option labels and the same selection binding.
-struct LobbyChoiceControlStyle: ViewModifier {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            content
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        } else {
-            content.pickerStyle(.segmented)
-        }
     }
 }

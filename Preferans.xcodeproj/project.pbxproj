@@ -38,7 +38,6 @@
 		B00000000000000000000C00 /* SettlementComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000C01 /* SettlementComposer.swift */; };
 		B00000000000000000000065 /* TableTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000075 /* TableTheme.swift */; };
 		B00000000000000000000066 /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000076 /* SettingsScreen.swift */; };
-		B00000000000000000000067 /* ScoreFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000077 /* ScoreFormatting.swift */; };
 		B00000000000000000000068 /* GameOverCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000078 /* GameOverCard.swift */; };
 		B00000000000000000000069 /* DealStateStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000079 /* DealStateStrip.swift */; };
 		B0000000000000000000007A /* RecentAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000008A /* RecentAction.swift */; };
@@ -161,7 +160,6 @@
 		B00000000000000000000C01 /* SettlementComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/SettlementComposer.swift; sourceTree = "<group>"; };
 		B00000000000000000000075 /* TableTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/TableTheme.swift; sourceTree = "<group>"; };
 		B00000000000000000000076 /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/SettingsScreen.swift; sourceTree = "<group>"; };
-		B00000000000000000000077 /* ScoreFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/ScoreFormatting.swift; sourceTree = "<group>"; };
 		B00000000000000000000078 /* GameOverCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/GameOverCard.swift; sourceTree = "<group>"; };
 		B00000000000000000000079 /* DealStateStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/DealStateStrip.swift; sourceTree = "<group>"; };
 		B0000000000000000000008A /* RecentAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/RecentAction.swift; sourceTree = "<group>"; };
@@ -334,7 +332,6 @@
 				B00000000000000000000075 /* TableTheme.swift */,
 				C0DE00000000000000000301 /* ThemeGallery.swift */,
 				B00000000000000000000076 /* SettingsScreen.swift */,
-				B00000000000000000000077 /* ScoreFormatting.swift */,
 				B00000000000000000000078 /* GameOverCard.swift */,
 				B00000000000000000000079 /* DealStateStrip.swift */,
 				B0000000000000000000008A /* RecentAction.swift */,
@@ -567,7 +564,6 @@
 				B00000000000000000000065 /* TableTheme.swift in Sources */,
 				C0DE00000000000000000302 /* ThemeGallery.swift in Sources */,
 				B00000000000000000000066 /* SettingsScreen.swift in Sources */,
-				B00000000000000000000067 /* ScoreFormatting.swift in Sources */,
 				B00000000000000000000068 /* GameOverCard.swift in Sources */,
 				B00000000000000000000069 /* DealStateStrip.swift in Sources */,
 				B0000000000000000000007A /* RecentAction.swift in Sources */,

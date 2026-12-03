@@ -127,11 +127,7 @@ struct TableCenterView: View {
             isPadDevice: isPadDevice
         )
         let content = VStack(spacing: 8) {
-            Text(title)
-                .font(.caption.weight(.bold))
-                .tracking(1.2)
-                .textCase(.uppercase)
-                .foregroundStyle(theme.accentStrong)
+            EyebrowLabel(Text(title), tone: .accentStrong, weight: .bold)
             HStack(spacing: 6) {
                 ForEach(Array(projection.talon.enumerated()), id: \.offset) { _, card in
                     CardView(card: card, size: cardSize, region: .talon)

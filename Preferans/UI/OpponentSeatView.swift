@@ -138,14 +138,13 @@ public struct OpponentSeatView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .accessibilityIdentifier(UIIdentifiers.scorePlayer(seat.player))
-            Text("OUT")
-                .font(.caption2.weight(.bold))
-                .tracking(0.5)
-                .foregroundStyle(theme.onAccent)
-                .padding(.horizontal, 5)
-                .padding(.vertical, 1)
-                .background(theme.textSecondary, in: Capsule())
-                .accessibilityIdentifier(UIIdentifiers.seatRole(seat.player))
+            StatusPill(
+                Text("OUT"),
+                tone: .inverse,
+                tracking: 0.5,
+                horizontalPadding: 5,
+                accessibilityID: UIIdentifiers.seatRole(seat.player)
+            )
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
@@ -160,11 +159,7 @@ public struct OpponentSeatView: View {
     private var nameChip: some View {
         VStack(alignment: .leading, spacing: 2) {
             if seat.isCurrentActor {
-                Text("Acting")
-                    .frame(width: 0, height: 0)
-                    .clipped()
-                    .opacity(0)
-                    .accessibilityIdentifier(UIIdentifiers.seatCurrentActor(seat.player))
+                AccessibilityProbe(Text("Acting"), accessibilityID: UIIdentifiers.seatCurrentActor(seat.player))
             }
             HStack(spacing: 6) {
                 if let seatOrder {

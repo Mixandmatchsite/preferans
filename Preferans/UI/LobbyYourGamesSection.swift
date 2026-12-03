@@ -18,7 +18,7 @@ struct LobbyYourGamesSection: View {
     @ViewBuilder
     var body: some View {
         if !gameLibrary.inProgress.isEmpty || !gameLibrary.finished.isEmpty {
-            onlinePanel(title: "Your games", icon: "clock.arrow.circlepath") {
+            SectionPanel(Text("Your games"), systemImage: "clock.arrow.circlepath") {
                 yourGamesRefreshRow
                 if !gameLibrary.inProgress.isEmpty {
                     yourGamesSubhead("Continue")
@@ -42,7 +42,7 @@ struct LobbyYourGamesSection: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(UIIdentifiers.onlineGamesSection)
         } else if gameLibrary.isLoading && !gameLibrary.hasLoaded {
-            onlinePanel(title: "Your games", icon: "clock.arrow.circlepath") {
+            SectionPanel(Text("Your games"), systemImage: "clock.arrow.circlepath") {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
                     Text("Loading your games…")
@@ -87,11 +87,7 @@ struct LobbyYourGamesSection: View {
     }
 
     private func yourGamesSubhead(_ text: LocalizedStringKey) -> some View {
-        Text(text)
-            .font(.caption2.weight(.semibold))
-            .tracking(1.0)
-            .textCase(.uppercase)
-            .foregroundStyle(theme.accent)
+        EyebrowLabel(Text(text), textStyle: .caption2, tracking: 1.0)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -206,36 +202,3 @@ struct LobbyYourGamesSection: View {
     }
 }
 
-/// Shared panel chrome for the lobby's online sections ("Your games" and the
-/// online setup card panels).
-@MainActor
-func onlinePanel<Content: View>(
-    title: LocalizedStringKey,
-    icon: String,
-    @ViewBuilder content: () -> Content
-) -> some View {
-    OnlinePanel(title: title, icon: icon, content: content())
-}
-
-private struct OnlinePanel<Content: View>: View {
-    @Environment(\.tableTheme) private var theme
-    let title: LocalizedStringKey
-    let icon: String
-    let content: Content
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label {
-                Text(title)
-                    .font(.caption.weight(.semibold))
-                    .tracking(1)
-                    .textCase(.uppercase)
-            } icon: {
-                Image(systemName: icon)
-            }
-            .foregroundStyle(theme.accent)
-            content
-        }
-        .padding(14)
-        .feltSurface(.card, radius: TableTheme.Radius.sm)
-    }
-}

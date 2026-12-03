@@ -1,4 +1,5 @@
 import Foundation
+import CardGameUI
 import PreferansEngine
 import os
 
@@ -142,9 +143,8 @@ public enum SettingsKeys {
 }
 
 /// Catalog-localized languages the user can pick from in Settings. The
-/// raw value is the BCP-47 code that lands in `AppleLanguages`; the
-/// `displayName` is rendered in the same language so a user who lands on
-/// the wrong default still recognizes their own language.
+/// raw value is the BCP-47 code that lands in `AppleLanguages`. Storage and
+/// resolution go through the shared `AppLanguageStore`.
 public enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     case uk
     case ru
@@ -152,31 +152,29 @@ public enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 
     public var id: String { rawValue }
 
-    public var displayName: String {
-        switch self {
-        case .ru: return "Русский"
-        case .en: return "English"
-        case .uk: return "Українська"
-        }
-    }
-
     public static let `default`: AppLanguage = .uk
+
+    /// `settings.appLanguage`, no "follow the device" choice, Ukrainian by
+    /// default, mirrored into `AppleLanguages` so the catalog switches on the
+    /// next launch. Endonyms come from the portfolio list.
+    public static let store = AppLanguageStore(
+        options: AppLanguageOption.subset(allCases.map(\.rawValue)),
+        storageKey: SettingsKeys.appLanguage,
+        systemValue: nil,
+        defaultValue: AppLanguage.default.rawValue,
+        writesAppleLanguages: true
+    )
 
     /// Resolve the persisted choice (or default) for the current process.
     public static var current: AppLanguage {
-        if let raw = UserDefaults.standard.string(forKey: SettingsKeys.appLanguage),
-           let lang = AppLanguage(rawValue: raw) {
-            return lang
-        }
-        return .default
+        store.currentChoice().option.flatMap { AppLanguage(rawValue: $0.code) } ?? .default
     }
 
     /// Apply `lang` to `AppleLanguages` so the next bundle lookup picks
     /// the matching catalog. Call this before any view loads (i.e. in
     /// `App.init`). Persistence lives in the `appLanguage` key.
     public static func apply(_ lang: AppLanguage) {
-        UserDefaults.standard.set(lang.rawValue, forKey: SettingsKeys.appLanguage)
-        UserDefaults.standard.set([lang.rawValue], forKey: "AppleLanguages")
+        store.select(lang.rawValue)
     }
 }
 

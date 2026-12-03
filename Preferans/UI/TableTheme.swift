@@ -67,8 +67,6 @@ extension EnvironmentValues {
     }
 }
 
-typealias ThemeBackdrop = FeltBackdropView
-
 extension View {
     /// Keeping identity stable is essential: changing a theme must not recreate
     /// the lobby's game model or the online coordinator stored below this modifier.

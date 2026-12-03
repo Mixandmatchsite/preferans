@@ -10,18 +10,9 @@ import UIKit
 /// screen only collects things that persist across launches.
 public struct SettingsScreen: View {
     @Environment(\.tableTheme) private var theme
-    @AppStorage(SettingsKeys.appTheme) private var appThemeRaw = AppTheme.default.rawValue
     @AppStorage(SettingsKeys.revealAllHands) private var revealAllHands = false
-    @AppStorage(SettingsKeys.appLanguage) private var appLanguageRaw: String = AppLanguage.default.rawValue
     @AppStorage(SettingsKeys.cardSuitDisplayOrder) private var cardSuitDisplayOrderRaw: String = CardSuitDisplayOrder.default.rawValue
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    @State private var showRelaunchPrompt = false
-    @State private var showDeleteAccountConfirm = false
-    @State private var isDeletingAccount = false
-    @State private var accountDeletionError: String?
-    @State private var accountStatusText = Self.accountStatusText()
     private let onDeleteOnlineAccount: (@MainActor () async throws -> Void)?
     private let clubLobby: LobbyViewModel?
 
@@ -38,262 +29,109 @@ public struct SettingsScreen: View {
     }
 
     public var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    NavigationLink {
-                        if let clubLobby {
-                            ClubOfferScreen(viewModel: clubLobby)
-                        } else {
-                            ClubAccessCard(sessionToken: OnlineAccountSessionStore.token())
-                        }
-                    } label: {
-                        Label(ClubCopy.text(.join), systemImage: "suit.club.fill")
-                            .fontWeight(.semibold)
-                            .foregroundStyle(theme.accentStrong)
-                    }
-                    .accessibilityIdentifier("settings.club")
-                }
-                .listRowBackground(theme.panel)
-                appearanceSection
-                tableSection
-                languageSection
-                accountSection
-                Section {
-                    Link("Privacy Policy", destination: URL(string: "https://guruofcards.com/apps/preferans/privacy/")!)
-                    Link("Terms of Use", destination: URL(string: "https://guruofcards.com/apps/preferans/terms/")!)
-                } header: {
-                    Text("Privacy").foregroundStyle(theme.textSecondary)
-                }
-                .listRowBackground(theme.panel)
-                #if DEBUG
-                Section {
-                    Toggle("Reveal all hands", isOn: $revealAllHands)
-                } header: {
-                    Text("Admin")
-                        .foregroundStyle(theme.textSecondary)
-                } footer: {
-                    Text("Renders every seat's cards face-up. For hot-seat review and screenshot recipes — leave off for normal play.")
-                        .font(.footnote)
-                        .foregroundStyle(theme.textSecondary)
-                }
-                .listRowBackground(theme.panel)
-                #endif
-                Section {
-                    LabeledContent {
-                        Text(appVersion).foregroundStyle(theme.textSecondary)
-                    } label: {
-                        Text("Version")
-                    }
-                } header: {
-                    Text("About").foregroundStyle(theme.textSecondary)
-                }
-                .listRowBackground(theme.panel)
-            }
-            .foregroundStyle(theme.textPrimary)
-            .scrollContentBackground(.hidden)
-            .feltBackground()
-            .navigationTitle("Settings")
-            .themeNavigationChrome()
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                        .accessibilityIdentifier(UIIdentifiers.buttonDismissSheet)
+        CardGameSettingsForm(
+            title: Text("Settings"),
+            doneTitle: Text("Done"),
+            ids: SettingsFormIDs(screen: UIIdentifiers.screenSettings, done: UIIdentifiers.buttonDismissSheet)
+        ) {
+            clubSection
+        } appearance: {
+            FeltFormSection(header: Text("Appearance")) {
+                ThemeSettingsRow(title: Text("Table theme"), accessibilityID: UIIdentifiers.settingsThemePicker) {
+                    ThemeGallery()
                 }
             }
-            .alert("Restart required", isPresented: $showRelaunchPrompt) {
-                Button("Done", role: .cancel) {}
-            } message: {
-                Text("Language will switch on next launch.")
+        } game: {
+            tableSection
+        } language: {
+            LanguageSettingsSection(
+                store: AppLanguage.store,
+                strings: LanguageStrings(title: Text("Language")),
+                section: LanguageSectionStrings(
+                    header: Text("Language"),
+                    footer: Text("Applies after restarting the app."),
+                    restartTitle: Text("Restart required"),
+                    restartMessage: Text("Language will switch on next launch."),
+                    restartDismiss: Text("Done")
+                ),
+                accessibilityID: UIIdentifiers.settingsLanguagePicker
+            )
+        } account: {
+            accountSection
+        } legal: {
+            FeltFormSection(header: Text("Privacy")) {
+                LegalLinksView([
+                    LegalLink(title: Text("Privacy Policy"), url: URL(string: "https://guruofcards.com/apps/preferans/privacy/")!),
+                    LegalLink(title: Text("Terms of Use"), url: URL(string: "https://guruofcards.com/apps/preferans/terms/")!)
+                ], arrangement: .rows)
             }
-            .alert(
-                "settings.account.delete.confirmation.title",
-                isPresented: $showDeleteAccountConfirm
+        } debug: {
+            #if DEBUG
+            FeltFormSection(
+                header: Text("Admin"),
+                footer: Text("Renders every seat's cards face-up. For hot-seat review and screenshot recipes — leave off for normal play.")
             ) {
-                Button("Delete online account", role: .destructive) {
-                    Task { await deleteOnlineAccount() }
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("This permanently deletes the server account and game library, removes your identity from rooms, and clears this device. Active games you joined will be abandoned. You can register again later.")
+                Toggle("Reveal all hands", isOn: $revealAllHands)
             }
-            .alert("Account deletion failed", isPresented: accountDeletionErrorBinding) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(accountDeletionError ?? "")
+            #endif
+        } about: {
+            FeltFormSection(header: Text("About")) {
+                AboutVersionRow(title: Text("Version"))
             }
-            .onAppear {
-                refreshAccountStatus()
-            }
-            .accessibilityIdentifier(UIIdentifiers.screenSettings)
         }
     }
 
-    private var appearanceSection: some View {
-        Section {
+    private var clubSection: some View {
+        FeltFormSection {
             NavigationLink {
-                ThemeGallery()
-            } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: theme.style.motif)
-                        .font(.title2)
-                        .foregroundStyle(theme.cardBackInk)
-                        .frame(width: 46, height: 54)
-                        .background(theme.cardBack, in: RoundedRectangle(cornerRadius: 8))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 8)
-                                .strokeBorder(theme.cardBackInk.opacity(0.6), lineWidth: 1)
-                        }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Table theme")
-                            .foregroundStyle(theme.textPrimary)
-                        Text(AppTheme.resolve(appThemeRaw).name)
-                            .font(.subheadline)
-                            .foregroundStyle(theme.textSecondary)
-                    }
+                if let clubLobby {
+                    ClubOfferScreen(viewModel: clubLobby)
+                } else {
+                    ClubAccessCard(sessionToken: OnlineAccountSessionStore.token())
                 }
-                .padding(.vertical, 6)
+            } label: {
+                Label(ClubCopy.text(.join), systemImage: "suit.club.fill")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(theme.accentStrong)
             }
-            .accessibilityIdentifier(UIIdentifiers.settingsThemePicker)
-        } header: {
-            Text("Appearance").foregroundStyle(theme.textSecondary)
+            .accessibilityIdentifier("settings.club")
         }
-        .listRowBackground(theme.panel)
     }
 
     private var accountSection: some View {
-        Section {
-            LabeledContent {
-                Text(accountStatusText).foregroundStyle(theme.textSecondary)
-            } label: {
-                Text("Online account")
-            }
-            Button(role: .destructive) {
-                showDeleteAccountConfirm = true
-            } label: {
-                if isDeletingAccount {
-                    HStack {
-                        ProgressView()
-                        Text("Deleting online account…")
-                    }
-                } else {
-                    Label("Delete online account", systemImage: "trash")
-                }
-            }
-            .tint(theme.error)
-            .disabled(onDeleteOnlineAccount == nil || isDeletingAccount)
-            .accessibilityIdentifier(UIIdentifiers.onlineDeleteAccount)
-
-            if usesCollapsibleExplanations {
-                DisclosureGroup {
-                    Text(accountExplanation)
-                        .foregroundStyle(theme.textSecondary)
-                } label: {
-                    Label("What account deletion removes", systemImage: "info.circle")
-                }
-            }
-        } header: {
-            Text("Account")
-                .foregroundStyle(theme.textSecondary)
-        } footer: {
-            if !usesCollapsibleExplanations {
-                Text(accountExplanation)
-                    .font(.footnote)
-                .foregroundStyle(theme.textSecondary)
-            }
-        }
-        .listRowBackground(theme.panel)
-    }
-
-    /// Large-content users should encounter the controls first rather than
-    /// having to scroll through several screens of secondary legal copy. The
-    /// explanations remain available at the requested text size in explicit
-    /// disclosure rows; normal content sizes retain the familiar form footer.
-    private var usesCollapsibleExplanations: Bool {
-        dynamicTypeSize.isAccessibilitySize
-    }
-
-    private var accountExplanation: String {
-        if onDeleteOnlineAccount == nil {
-            return String(localized: "Return to the lobby before deleting the online account.")
-        }
-        return String(localized: "Permanently deletes the server account, revokes its sessions and room credentials, and clears local account data. Shared game results retain only an anonymized seat.")
+        AccountDeletionSection(
+            strings: AccountDeletionStrings(
+                header: Text("Account"),
+                statusTitle: Text("Online account"),
+                deleteTitle: Text("Delete online account"),
+                deletingTitle: Text("Deleting online account…"),
+                explanation: Text("Permanently deletes the server account, revokes its sessions and room credentials, and clears local account data. Shared game results retain only an anonymized seat."),
+                unavailableExplanation: Text("Return to the lobby before deleting the online account."),
+                explanationTitle: Text("What account deletion removes"),
+                confirmTitle: Text("settings.account.delete.confirmation.title"),
+                confirmMessage: Text("This permanently deletes the server account and game library, removes your identity from rooms, and clears this device. Active games you joined will be abandoned. You can register again later."),
+                confirmAction: Text("Delete online account"),
+                cancel: Text("Cancel"),
+                failureTitle: Text("Account deletion failed"),
+                failureDismiss: Text("OK")
+            ),
+            status: { Text(verbatim: Self.accountStatusText()) },
+            onDelete: onDeleteOnlineAccount,
+            accessibilityID: UIIdentifiers.onlineDeleteAccount
+        )
     }
 
     private var tableSection: some View {
-        Section {
+        FeltFormSection(
+            header: Text("Table"),
+            footer: Text("Controls the visual order of face-up cards in hands.")
+        ) {
             Picker("Suit order", selection: $cardSuitDisplayOrderRaw) {
                 ForEach(CardSuitDisplayOrder.allCases) { order in
                     Text(order.displayName).tag(order.rawValue)
                 }
             }
-        } header: {
-            Text("Table")
-                .foregroundStyle(theme.textSecondary)
-        } footer: {
-            Text("Controls the visual order of face-up cards in hands.")
-                .font(.footnote)
-                .foregroundStyle(theme.textSecondary)
         }
-        .listRowBackground(theme.panel)
-    }
-
-    private var languageSection: some View {
-        Section {
-            Picker("Language", selection: $appLanguageRaw) {
-                ForEach(AppLanguage.allCases) { lang in
-                    Text(lang.displayName).tag(lang.rawValue)
-                }
-            }
-            .onChange(of: appLanguageRaw) { _, newValue in
-                guard let lang = AppLanguage(rawValue: newValue) else { return }
-                AppLanguage.apply(lang)
-                showRelaunchPrompt = true
-            }
-            .accessibilityIdentifier(UIIdentifiers.settingsLanguagePicker)
-        } header: {
-            Text("Language")
-                .foregroundStyle(theme.textSecondary)
-        } footer: {
-            Text("Applies after restarting the app.")
-                .font(.footnote)
-                .foregroundStyle(theme.textSecondary)
-        }
-        .listRowBackground(theme.panel)
-    }
-
-    private var appVersion: String {
-        let bundle = Bundle.main
-        let version = bundle.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
-        let build = bundle.infoDictionary?["CFBundleVersion"] as? String ?? "—"
-        return "\(version) (\(build))"
-    }
-
-    private func refreshAccountStatus() {
-        accountStatusText = Self.accountStatusText()
-    }
-
-    private var accountDeletionErrorBinding: Binding<Bool> {
-        Binding(
-            get: { accountDeletionError != nil },
-            set: { if !$0 { accountDeletionError = nil } }
-        )
-    }
-
-    private func deleteOnlineAccount() async {
-        guard let onDeleteOnlineAccount else { return }
-        isDeletingAccount = true
-        accountDeletionError = nil
-        do {
-            try await onDeleteOnlineAccount()
-            refreshAccountStatus()
-        } catch {
-            accountDeletionError = error.localizedDescription
-        }
-        isDeletingAccount = false
     }
 
     private static func accountStatusText() -> String {

@@ -4,23 +4,20 @@ import PreferansEngine
 
 struct RootLaunchView: View {
     @Binding var pendingInvite: URL?
-    @AppStorage(SettingsKeys.firstLaunchOnboardingCompleted) private var onboardingCompleted = false
-    @State private var completedThisLaunch = false
-    @State private var startInClub = false
     @State private var openedInvite = false
     @StateObject private var lobbyModel = LobbyViewModel()
 
     var body: some View {
-        Group {
-            if !completedThisLaunch && !openedInvite && TestHarness.shouldShowOnboarding(completed: onboardingCompleted) {
-                OnboardingView { exploreClub in
-                    startInClub = exploreClub
-                    onboardingCompleted = true
-                    completedThisLaunch = true
-                }
-            } else {
-                LobbyView(viewModel: lobbyModel, startInClub: startInClub)
-            }
+        FirstLaunchGate(
+            completedKey: SettingsKeys.firstLaunchOnboardingCompleted,
+            policy: TestHarness.firstLaunchPolicy(),
+            bypass: openedInvite
+        ) { complete in
+            OnboardingView(onComplete: complete)
+        } main: { outcome in
+            // "Explore Club" opens the lobby on the Club sheet, unless an
+            // invite link has since taken over.
+            LobbyView(viewModel: lobbyModel, startInClub: outcome == .secondary && !openedInvite)
         }
         .onChange(of: pendingInvite, initial: true) { _, url in
             guard let url else { return }
@@ -31,106 +28,46 @@ struct RootLaunchView: View {
 
     private func openInvite(_ url: URL) {
         guard lobbyModel.handleInviteURL(url) else { return }
-        startInClub = false
         openedInvite = true
     }
 }
 
+/// The Preferans tour on the shared pager: five slides, "Play with bots" to
+/// finish, "Explore Club" as the secondary outcome.
 struct OnboardingView: View {
-    @Environment(\.tableTheme) private var theme
-
-    private let slides = OnboardingSlide.sampleSlides
-
-    @State private var selectedIndex = 0
-    let onComplete: (Bool) -> Void
-
-    private var isClubPage: Bool { selectedIndex == slides.count - 1 }
+    let onComplete: (OnboardingOutcome) -> Void
 
     var body: some View {
-        ZStack {
-            ThemeBackdrop().ignoresSafeArea()
-
-            VStack(spacing: 0) {
-                HStack {
-                    Text("Preferans")
-                        .font(.system(.title2, design: theme.style.titleDesign, weight: .semibold))
-                        .foregroundStyle(theme.textPrimary)
-
-                    Spacer()
-
-                    Button("Skip") {
-                        onComplete(false)
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(theme.textSecondary)
-                    .accessibilityIdentifier(UIIdentifiers.onboardingSkip)
-                }
-                .dynamicTypeSize(.small ... .xxxLarge)
-                .padding(.horizontal, 24)
-                .padding(.top, 18)
-
-                TabView(selection: $selectedIndex) {
-                    ForEach(Array(slides.enumerated()), id: \.offset) { index, slide in
-                        OnboardingSlideView(slide: slide, index: index)
-                            .tag(index)
-                    }
-                }
-                #if os(iOS)
-                .tabViewStyle(.page(indexDisplayMode: .never))
-                #endif
-
-                VStack(spacing: 18) {
-                    HStack(spacing: 8) {
-                        ForEach(slides.indices, id: \.self) { index in
-                            Capsule()
-                                .fill(index == selectedIndex ? theme.accent : theme.textMuted.opacity(0.28))
-                                .frame(width: index == selectedIndex ? 28 : 8, height: 8)
-                                .animation(.spring(response: 0.32, dampingFraction: 0.82), value: selectedIndex)
-                        }
-                    }
-
-                    Button {
-                        if isClubPage {
-                            onComplete(false)
-                        } else {
-                            withAnimation(.spring(response: 0.36, dampingFraction: 0.86)) {
-                                selectedIndex += 1
-                            }
-                        }
-                    } label: {
-                        Text(isClubPage ? "Play with bots" : "Continue")
-                            .font(.headline.weight(.bold))
-                            .foregroundStyle(theme.onAccent)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 17)
-                            .background(
-                                Capsule()
-                                    .fill(theme.accent)
-                                    .shadow(color: .black.opacity(0.18), radius: 18, y: 10)
-                            )
-                    }
-                    .padding(.horizontal, 24)
-                    .accessibilityIdentifier(UIIdentifiers.onboardingContinue)
-
-                    if isClubPage {
-                        Button("Explore Club") { onComplete(true) }
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(theme.accentStrong)
-                            .frame(minHeight: 44)
-                            .accessibilityIdentifier("onboarding.exploreClub")
-                    }
-                }
-                .padding(.bottom, 18)
-            }
+        OnboardingPager(
+            pages: OnboardingSlide.sampleSlides.map(\.page),
+            style: .card,
+            strings: OnboardingStrings(
+                skip: Text("Skip"),
+                next: Text("Continue"),
+                finish: Text("Play with bots"),
+                secondary: Text("Explore Club")
+            ),
+            ids: OnboardingIDs(
+                screen: UIIdentifiers.screenOnboarding,
+                skip: UIIdentifiers.onboardingSkip,
+                next: UIIdentifiers.onboardingContinue,
+                finish: UIIdentifiers.onboardingContinue,
+                secondary: "onboarding.exploreClub",
+                pagePrefix: "onboarding.slide.",
+                titlePrefix: "onboarding.title.",
+                descriptionPrefix: "onboarding.description."
+            ),
+            onComplete: onComplete
+        ) {
+            Text("Preferans")
+        } illustration: { kind in
+            OnboardingIllustration(kind: kind)
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(UIIdentifiers.screenOnboarding)
     }
-
 }
 
 private struct OnboardingSlide: Equatable {
-    enum Illustration: Equatable {
+    enum Illustration: Hashable {
         case cards
         case table
         case invite
@@ -141,6 +78,16 @@ private struct OnboardingSlide: Equatable {
     let title: String
     let subtitle: String
     let illustration: Illustration
+
+    var page: OnboardingPage<Illustration> {
+        OnboardingPage(
+            id: illustration,
+            title: Text(LocalizedStringKey(title)),
+            subtitle: Text(LocalizedStringKey(subtitle)),
+            // The Club emblem needs less room than the scene illustrations.
+            illustrationHeight: illustration == .club ? 145 : nil
+        )
+    }
 
     static let sampleSlides: [OnboardingSlide] = [
         .init(
@@ -171,75 +118,14 @@ private struct OnboardingSlide: Equatable {
     ]
 }
 
-private struct OnboardingSlideView: View {
-    @Environment(\.tableTheme) private var theme
-
-    let slide: OnboardingSlide
-    let index: Int
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private var illustrationHeight: CGFloat {
-        dynamicTypeSize.isAccessibilitySize ? 100 : (slide.illustration == .club ? 145 : 330)
-    }
-
-    var body: some View {
-        GeometryReader { geometry in
-            ScrollView {
-                VStack(spacing: dynamicTypeSize.isAccessibilitySize ? 16 : 28) {
-                    Spacer(minLength: 8)
-
-                    OnboardingIllustration(kind: slide.illustration)
-                        .frame(maxWidth: 360)
-                        .frame(height: illustrationHeight)
-                        .scaleEffect(dynamicTypeSize.isAccessibilitySize ? 0.5 : 1)
-                        .padding(.horizontal, 24)
-                        .accessibilityHidden(true)
-
-                    VStack(spacing: 14) {
-                        Text(LocalizedStringKey(slide.title))
-                            .font(.system(dynamicTypeSize.isAccessibilitySize ? .title2 : .largeTitle,
-                                          design: theme.style.titleDesign, weight: .bold))
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(theme.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier(UIIdentifiers.onboardingSlideTitle(index))
-
-                        Text(LocalizedStringKey(slide.subtitle))
-                            .font(.body.weight(.medium))
-                            .lineSpacing(4)
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(theme.textSecondary)
-                            .padding(.horizontal, 8)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier(UIIdentifiers.onboardingSlideDescription(index))
-                    }
-                    .padding(.horizontal, 26)
-
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: geometry.size.height)
-            }
-            .accessibilityIdentifier(UIIdentifiers.onboardingSlide(index))
-        }
-    }
-}
-
 private struct OnboardingIllustration: View {
     @Environment(\.tableTheme) private var theme
 
     let kind: OnboardingSlide.Illustration
 
+    /// The pager draws the rounded plate behind this art.
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 38, style: .continuous)
-                .fill(theme.panel.opacity(0.6))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 38, style: .continuous)
-                        .stroke(theme.accent.opacity(0.18), lineWidth: 1)
-                )
-                .shadow(color: .black.opacity(0.28), radius: 28, y: 20)
-
             switch kind {
             case .cards:
                 CardsIllustration()

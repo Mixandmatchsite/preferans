@@ -1,4 +1,5 @@
 import Foundation
+import CardGameUI
 import PreferansEngine
 
 /// Test-time configuration sourced from process launch arguments.
@@ -56,9 +57,17 @@ public enum TestHarness {
         completed: Bool,
         arguments: [String] = ProcessInfo.processInfo.arguments
     ) -> Bool {
-        if arguments.contains(Flag.showOnboarding) { return true }
-        if isUIAutomation(in: arguments) { return false }
-        return !completed
+        firstLaunchPolicy(arguments: arguments).showsOnboarding(completed: completed)
+    }
+
+    /// `-uiTestShowOnboarding` forces the tour; any other `-uiTest…` flag skips it.
+    public static func firstLaunchPolicy(
+        arguments: [String] = ProcessInfo.processInfo.arguments
+    ) -> FirstLaunchPolicy {
+        FirstLaunchPolicy(
+            forceShow: arguments.contains(Flag.showOnboarding),
+            suppress: isUIAutomation(in: arguments)
+        )
     }
 
     public static func disableAnimations(in arguments: [String]) -> Bool {

@@ -1,4 +1,5 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
 /// The score change written by one deal, kept separate from the running

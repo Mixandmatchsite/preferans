@@ -1,4 +1,5 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
 /// Groups the callbacks `TableView` forwards to the screen above it. Each

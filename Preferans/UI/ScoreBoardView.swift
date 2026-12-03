@@ -1,4 +1,5 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
 /// The scoresheet is shown on two fundamentally different surfaces: a system

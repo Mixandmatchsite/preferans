@@ -1,5 +1,6 @@
 import Dependencies
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
 @MainActor

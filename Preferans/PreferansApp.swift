@@ -1,4 +1,5 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 import StoreKit
 #if canImport(UIKit)

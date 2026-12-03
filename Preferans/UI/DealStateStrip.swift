@@ -1,4 +1,5 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
 /// Compact, persistent deal-state band. The strip keeps the table state in

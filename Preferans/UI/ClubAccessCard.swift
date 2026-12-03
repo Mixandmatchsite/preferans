@@ -1,4 +1,5 @@
 import SwiftUI
+import CardGameUI
 import StoreKit
 
 struct ClubOfferScreen: View {

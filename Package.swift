@@ -51,6 +51,7 @@ if isServerLane {
     products = [
         .library(name: "PreferansEngine", targets: ["PreferansEngine"]),
         .library(name: "PreferansApp", targets: ["PreferansApp"]),
+        .library(name: "CardGameUI", targets: ["CardGameUI"]),
         .library(name: "PreferansServerCore", targets: ["PreferansServerCore"]),
         .executable(name: "PreferansServer", targets: ["PreferansServer"])
     ]
@@ -61,6 +62,8 @@ if isServerLane {
     ]
     targets = [
         .target(name: "PreferansEngine", dependencies: ["CardGameCore"]),
+        // Shared SwiftUI kit from the pinned core (Apple platforms only).
+        .target(name: "CardGameUI", path: "Vendor/card-game-core/Sources/CardGameUI"),
         .target(
             name: "PreferansEngineTestSupport",
             dependencies: ["PreferansEngine"],
@@ -95,6 +98,7 @@ if isServerLane {
             name: "PreferansApp",
             dependencies: [
                 "PreferansEngine",
+                "CardGameUI",
                 .product(name: "Dependencies", package: "swift-dependencies")
             ],
             path: "Preferans",

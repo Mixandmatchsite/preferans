@@ -1,4 +1,5 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
 /// Opponent seat rendered as a real face-down hand fan + a quiet name

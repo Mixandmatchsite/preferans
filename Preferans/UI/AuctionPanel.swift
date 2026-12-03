@@ -1,4 +1,5 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
 /// Bidding-phase center cluster. It is independent of the surrounding seat

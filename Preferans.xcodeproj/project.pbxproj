@@ -10,6 +10,7 @@
 		265F5A4613A45F1440C8983C /* TableLayoutModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FE74F7934DC869F438C1D09 /* TableLayoutModel.swift */; };
 		629CD2A61B09C049A5EFF417 /* PreferansEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 278EC2F8A1F0DB99CF8D5FCB /* PreferansEngine */; };
 		B00000000000000000000DE1 /* Dependencies in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000DE0 /* Dependencies */; };
+		B00000000000000000000DE3 /* CardGameUI in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000DE2 /* CardGameUI */; };
 		A00000000000000000000008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000018 /* Assets.xcassets */; };
 		B00000000000000000000001 /* PreferansApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000031 /* PreferansApp.swift */; };
 		B00000000000000000000002 /* GameViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000032 /* GameViewModel.swift */; };
@@ -233,6 +234,7 @@
 			files = (
 				629CD2A61B09C049A5EFF417 /* PreferansEngine in Frameworks */,
 				B00000000000000000000DE1 /* Dependencies in Frameworks */,
+				B00000000000000000000DE3 /* CardGameUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -401,6 +403,7 @@
 			packageProductDependencies = (
 				278EC2F8A1F0DB99CF8D5FCB /* PreferansEngine */,
 				B00000000000000000000DE0 /* Dependencies */,
+				B00000000000000000000DE2 /* CardGameUI */,
 			);
 			productName = Preferans;
 			productReference = A00000000000000000000010 /* Preferans.app */;
@@ -861,6 +864,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 62AF80135366400C1234D2F2 /* XCLocalSwiftPackageReference "." */;
 			productName = Dependencies;
+		};
+		B00000000000000000000DE2 /* CardGameUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 62AF80135366400C1234D2F2 /* XCLocalSwiftPackageReference "." */;
+			productName = CardGameUI;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

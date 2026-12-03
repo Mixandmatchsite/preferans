@@ -1,4 +1,5 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
 public enum CardSuitDisplayOrder: String, CaseIterable, Identifiable, Sendable {

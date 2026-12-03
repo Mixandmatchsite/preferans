@@ -1,9 +1,6 @@
 import SwiftUI
 import CardGameUI
 import PreferansEngine
-#if canImport(UIKit)
-import UIKit
-#endif
 
 /// Normal iPad waiting rooms split invite and roster and center them on the
 /// felt. Accessibility text and compact phone layouts keep their natural
@@ -32,8 +29,6 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
     @State private var isStarting = false
     @State private var showClub = false
     @ObservedObject private var club = ClubMembership.shared
-    /// Transient "Copied" confirmation after tapping the room code.
-    @State private var didCopyCode = false
 
     public init(
         coordinator: Coordinator,
@@ -137,10 +132,29 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
         }
     }
 
+    /// Tap-to-copy code chip (the only hand-off for rooms without a share
+    /// link), the share button and a hint, as one invite region.
     private var inviteRegion: some View {
-        invitePanel
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(UIIdentifiers.waitingRoomInviteRegion)
+        InviteCodePanel(
+            roomCode: roomCode,
+            inviteURL: inviteURL,
+            strings: InviteCodeStrings(
+                roomCodeLabel: Text("Room code"),
+                copyHint: Text("Copies the room code"),
+                copy: Text("Copy code"),
+                copied: Text("Copied"),
+                share: Text("Share invite link"),
+                shareSubject: Text("Join my Preferans table"),
+                shareMessage: Text("Join my Preferans table \(roomCode)"),
+                hintWithLink: Text("Share this link so friends can join — or read them the code."),
+                hintWithoutLink: Text("Tap the code to copy it, or read it to your friends.")
+            ),
+            ids: InviteCodeIDs(
+                region: UIIdentifiers.waitingRoomInviteRegion,
+                code: UIIdentifiers.onlineRoomCode,
+                share: UIIdentifiers.onlineShareInvite
+            )
+        )
     }
 
     private var rosterRegion: some View {
@@ -206,116 +220,6 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Leave table")
             .accessibilityIdentifier(UIIdentifiers.buttonLeaveTable)
-        }
-    }
-
-    // MARK: - Invite
-
-    private var invitePanel: some View {
-        VStack(spacing: 12) {
-            // Tap-to-copy: long-press text selection is undiscoverable, and
-            // in-memory/offline rooms have no share link at all — the code
-            // chip is then the only way to hand the room to a friend.
-            Button {
-                #if canImport(UIKit)
-                UIPasteboard.general.string = roomCode
-                #endif
-                withAnimation(.easeOut(duration: 0.15)) { didCopyCode = true }
-                Task {
-                    try? await Task.sleep(nanoseconds: 1_600_000_000)
-                    withAnimation(.easeIn(duration: 0.3)) { didCopyCode = false }
-                }
-            } label: {
-                inviteCodeLabel
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Copies the room code")
-            if let inviteURL {
-                ShareLink(
-                    item: inviteURL,
-                    subject: Text("Join my Preferans table"),
-                    message: Text("Join my Preferans table \(roomCode)")
-                ) {
-                    HStack {
-                        Image(systemName: "square.and.arrow.up")
-                        Text("Share invite link")
-                            .fontWeight(.semibold)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.feltPrimary)
-                .controlSize(.large)
-                .accessibilityIdentifier(UIIdentifiers.onlineShareInvite)
-
-                Text("Share this link so friends can join — or read them the code.")
-                    .font(.caption2)
-                    .foregroundStyle(theme.textMuted)
-                    .multilineTextAlignment(.center)
-            } else {
-                Text("Tap the code to copy it, or read it to your friends.")
-                    .font(.caption2)
-                    .foregroundStyle(theme.textMuted)
-                    .multilineTextAlignment(.center)
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: 16).fill(theme.shade.opacity(0.30))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .strokeBorder(theme.accent.opacity(0.22), lineWidth: 0.5)
-        )
-    }
-
-    @ViewBuilder
-    private var inviteCodeLabel: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(spacing: 8) {
-                Text(verbatim: roomCode)
-                    .font(.title2.bold().monospaced())
-                    .foregroundStyle(theme.textPrimary)
-                    .accessibilityLabel("Room code")
-                    .accessibilityValue(roomCode)
-                    .accessibilityIdentifier(UIIdentifiers.onlineRoomCode)
-                if didCopyCode {
-                    Label("Copied", systemImage: "checkmark")
-                        .foregroundStyle(theme.onAccent)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(theme.accentStrong, in: Capsule())
-                        .transition(.opacity.combined(with: .scale(scale: 0.85)))
-                } else {
-                    Label("Copy code", systemImage: "doc.on.doc")
-                        .foregroundStyle(theme.accentStrong)
-                }
-            }
-            .font(.headline.weight(.semibold))
-        } else {
-            HStack(spacing: 8) {
-                Image(systemName: "number")
-                    .foregroundStyle(theme.accentStrong)
-                Text(verbatim: roomCode)
-                    .font(.title2.bold().monospaced())
-                    .foregroundStyle(theme.textPrimary)
-                    .accessibilityLabel("Room code")
-                    .accessibilityValue(roomCode)
-                    .accessibilityIdentifier(UIIdentifiers.onlineRoomCode)
-                if didCopyCode {
-                    Label("Copied", systemImage: "checkmark")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(theme.onAccent)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(theme.accentStrong, in: Capsule())
-                        .transition(.opacity.combined(with: .scale(scale: 0.85)))
-                } else {
-                    Image(systemName: "doc.on.doc")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(theme.textSecondary)
-                }
-            }
         }
     }
 

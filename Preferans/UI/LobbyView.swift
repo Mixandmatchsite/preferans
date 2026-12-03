@@ -5,23 +5,10 @@ import PreferansEngine
 import UIKit
 #endif
 
-struct LobbyLayoutPolicy: Equatable {
-    var isRegularWidth: Bool
-    var usesAccessibilityText: Bool
-    /// Device idiom is authoritative for tablet-vs-phone chrome. An iPad in
-    /// a narrow Split View can report compact width without becoming an
-    /// iPhone; its tablet shell should remain recognizable while content
-    /// stacks to fit.
-    var isPadDevice: Bool = false
-
-    var usesTabletChrome: Bool { isPadDevice || isRegularWidth }
-    var usesTwoRegionComposition: Bool {
-        isRegularWidth && !usesAccessibilityText
-    }
-    var stacksModeChoices: Bool {
-        usesTabletChrome || usesAccessibilityText
-    }
-}
+/// Device idiom is authoritative for tablet-vs-phone chrome. An iPad in a
+/// narrow Split View can report compact width without becoming an iPhone; its
+/// tablet shell should remain recognizable while content stacks to fit.
+typealias LobbyLayoutPolicy = TwoRegionLayoutPolicy
 
 public struct LobbyView: View {
     @Environment(\.tableTheme) var theme
@@ -106,7 +93,7 @@ public struct LobbyView: View {
     }
 
     private var adaptiveModeLayout: AnyLayout {
-        if layoutPolicy.stacksModeChoices {
+        if layoutPolicy.stacksChoices {
             AnyLayout(VStackLayout(spacing: 10))
         } else {
             AnyLayout(HStackLayout(spacing: 8))

@@ -2,32 +2,6 @@ import SwiftUI
 import CardGameUI
 import PreferansEngine
 
-struct ActionChoiceLayoutPolicy: Equatable {
-    static let minimumRegularGridWidth: CGFloat = 7 * 74 + 6 * 8
-
-    var horizontalSizeClass: UserInterfaceSizeClass?
-    var verticalSizeClass: UserInterfaceSizeClass? = nil
-    var usesAccessibilityText: Bool
-    var availableWidth: CGFloat?
-
-    var usesRegularGrid: Bool {
-        guard horizontalSizeClass == .regular,
-              !usesAccessibilityText else {
-            return false
-        }
-        guard let availableWidth else { return true }
-        return availableWidth >= Self.minimumRegularGridWidth
-    }
-
-    /// Large accessibility labels need their natural height. A single
-    /// horizontal row preserves that height and reduces the table action
-    /// surface's vertical footprint; the normal portrait rail keeps two rows
-    /// so the opening level remains visible without scrolling.
-    var usesTwoRowRail: Bool {
-        verticalSizeClass != .compact && !usesAccessibilityText
-    }
-}
-
 /// Compact, context-sensitive action bar that sits above the viewer's
 /// hand. Renders only the action that is currently legal for the
 /// viewer; opponents-turn renders an unobtrusive status row instead.
@@ -72,7 +46,7 @@ public struct ActionBarView: View {
     }
 
     public var body: some View {
-        Group {
+        ActionBarShell(compactBottom: !projection.legal.bidCalls.isEmpty) {
             if !projection.legal.bidCalls.isEmpty {
                 bidRow
                     .accessibilityElement(children: .contain)
@@ -97,11 +71,6 @@ public struct ActionBarView: View {
                 statusRow
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 8)
-        .padding(.bottom, projection.legal.bidCalls.isEmpty ? 8 : 4)
-        .frame(maxWidth: .infinity)
-        .feltBand()
         .sheet(item: $settlementSheet) { destination in
             settlementSheetContent(destination)
         }
@@ -168,8 +137,8 @@ public struct ActionBarView: View {
 
     private var bidRow: some View {
         VStack(spacing: 4) {
-            actionSectionTitle("Your bid")
-            scrollableRow {
+            RuledTitle(Text("Your bid"))
+            FadingHorizontalRail(resetKey: choiceRailResetKey) {
                 HStack(spacing: 6) { bidChips }
             }
             .accessibilityElement(children: .contain)
@@ -177,29 +146,10 @@ public struct ActionBarView: View {
         }
     }
 
-    private var usesTwoRowChoiceRail: Bool {
-        choiceLayoutPolicy.usesTwoRowRail
-    }
-
     @ViewBuilder
     private var bidChips: some View {
         ForEach(projection.legal.bidCalls, id: \.self) { call in
             bidChip(call: call)
-        }
-    }
-
-    private func actionSectionTitle(_ title: LocalizedStringKey) -> some View {
-        HStack(spacing: 10) {
-            Rectangle()
-                .fill(theme.accent.opacity(0.30))
-                .frame(height: 0.5)
-            Text(title)
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(theme.accentStrong)
-                .fixedSize()
-            Rectangle()
-                .fill(theme.accent.opacity(0.30))
-                .frame(height: 0.5)
         }
     }
 
@@ -234,7 +184,12 @@ public struct ActionBarView: View {
 
     private var contractRow: some View {
         let isTotus = isTotusDeclaration
-        return adaptiveChoiceSurface {
+        return AdaptiveChoiceSurface(
+            policy: choiceLayoutPolicy,
+            resetKey: choiceRailResetKey,
+            gridID: UIIdentifiers.actionChoiceGridRegular,
+            railID: UIIdentifiers.actionChoiceRailCompact
+        ) {
             ForEach(projection.legal.contractOptions, id: \.self) { contract in
                 Button {
                     onSend(.declareContract(player: projection.viewer, contract: contract))
@@ -267,43 +222,6 @@ public struct ActionBarView: View {
         }
     }
 
-    /// Reuse the same device-specific density for both auction calls and the
-    /// post-prikup contract declaration. Keeping this in one helper prevents
-    /// the two adjacent choice phases from drifting into different behavior.
-    @ViewBuilder
-    private func adaptiveChoiceSurface<Content: View>(
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        if usesRegularChoiceGrid {
-            LazyVGrid(columns: regularChoiceColumns, spacing: 8) {
-                content()
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(UIIdentifiers.actionChoiceGridRegular)
-        } else {
-            scrollableRow {
-                if usesTwoRowChoiceRail {
-                    LazyHGrid(
-                        rows: [
-                            GridItem(.fixed(44), spacing: 8),
-                            GridItem(.fixed(44))
-                        ],
-                        spacing: 8
-                    ) {
-                        content()
-                    }
-                    .frame(height: 96)
-                } else {
-                    HStack(spacing: 8) {
-                        content()
-                    }
-                }
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(UIIdentifiers.actionChoiceRailCompact)
-        }
-    }
-
     /// iPad has enough vertical and horizontal room to expose the full auction
     /// instead of making players scrub through a phone rail. Accessibility
     /// sizes retain the scroller so large labels never get squeezed into seven
@@ -321,45 +239,17 @@ public struct ActionBarView: View {
         )
     }
 
-    private var regularChoiceColumns: [GridItem] {
-        Array(
-            repeating: GridItem(.flexible(minimum: 74, maximum: 112), spacing: 8),
-            count: 7
-        )
-    }
-
-    /// Horizontal scroller with a trailing fade so users get a visual hint
-    /// that higher options continue beyond the screen. Keeping the leading
-    /// edge opaque avoids muting the first (usually Pass) action at rest.
-    @ViewBuilder
-    private func scrollableRow<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            content()
-                .padding(.horizontal, 2)
-        }
-        // The rail is reused while the table advances through deals. Reset
-        // its content offset whenever the projection changes so a previous
-        // auction cannot strand the next deal's opening bid off-screen.
-        .id("choice-rail-\(projection.sequence)")
-        .mask(scrollFadeMask)
-    }
-
-    private var scrollFadeMask: some View {
-        LinearGradient(
-            stops: [
-                .init(color: .black, location: 0.0),
-                .init(color: .black, location: 0.96),
-                .init(color: .clear, location: 1.0)
-            ],
-            startPoint: .leading,
-            endPoint: .trailing
-        )
+    /// The rail is reused while the table advances through deals. Reset
+    /// its content offset whenever the projection changes so a previous
+    /// auction cannot strand the next deal's opening bid off-screen.
+    private var choiceRailResetKey: String {
+        "choice-rail-\(projection.sequence)"
     }
 
     private var whistRow: some View {
         let calls = projection.legal.whistCalls
         return VStack(spacing: 10) {
-            actionSectionTitle("Your call")
+            RuledTitle(Text("Your call"))
             // A lone "Whist" button otherwise reads like a broken screen.
             // Explain the active rule at the exact point where pass would
             // ordinarily appear; six-spade defense is mandatory only when
@@ -408,7 +298,7 @@ public struct ActionBarView: View {
 
     private var defenderRow: some View {
         VStack(spacing: 10) {
-            actionSectionTitle("Defend open or closed?")
+            RuledTitle(Text("Defend open or closed?"))
             HStack(spacing: 8) {
                 ForEach(projection.legal.defenderModes, id: \.self) { mode in
                     Button {
@@ -463,14 +353,11 @@ public struct ActionBarView: View {
             .buttonStyle(.feltPrimary)
             .accessibilityIdentifier(UIIdentifiers.buttonReviewSettlement)
         } else {
-            let layout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-                : AnyLayout(HStackLayout(spacing: 8))
-            layout {
+            PassiveStatusRow(accessibilityID: UIIdentifiers.actionBarPassiveStatus) {
                 if !dynamicTypeSize.isAccessibilitySize || !canOfferSettlement || selectedPlayCard != nil {
                     statusMessage
                 }
-                if !dynamicTypeSize.isAccessibilitySize { Spacer() }
+            } actions: {
                 if canOfferSettlement {
                     Button {
                         settlementSheet = .draft
@@ -494,8 +381,6 @@ public struct ActionBarView: View {
                     .accessibilityIdentifier(UIIdentifiers.buttonPlaySelectedCard)
                 }
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(UIIdentifiers.actionBarPassiveStatus)
         }
     }
 

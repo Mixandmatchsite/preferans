@@ -212,59 +212,20 @@ public struct TableView: View {
     @ViewBuilder
     private var tapToAdvanceOverlay: some View {
         if let advance = pendingAdvance {
-            let onTap = onTapToAdvance
-            ZStack {
-                theme.shade.opacity(onTap == nil ? 0.03 : (idleHintActive ? 0.18 : 0.05))
-                    .allowsHitTesting(onTap != nil)
-                    .contentShape(Rectangle())
-                    .onTapGesture { onTap?() }
-                if onTap != nil {
-                    trickResultHint(advance: advance, canTap: true)
-                        .offset(y: advance.trickWinner == nil ? 0 : -74)
-                }
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text(advance.trickWinner.map { "\(projection.displayName(for: $0))" } ?? ""))
-            .accessibilityIdentifier(onTap == nil ? UIIdentifiers.trickResultHold : UIIdentifiers.tapToAdvance)
-            .transition(.opacity)
-        }
-    }
-
-    private func trickResultHint(advance: PendingAdvance, canTap: Bool) -> some View {
-        let waitingName = projection.displayName(for: advance.waitingOn)
-        return VStack(spacing: 4) {
-            if let winner = advance.trickWinner {
-                Text("\(projection.displayName(for: winner)) took the trick")
-                    .font(.headline.bold())
-                    .foregroundStyle(theme.accentStrong)
-                    .accessibilityIdentifier(UIIdentifiers.trickResultHold)
-            } else if idleHintActive {
-                Text("Waiting for \(waitingName)")
-                    .font(.headline.bold())
-                    .foregroundStyle(theme.accentStrong)
-                    .accessibilityIdentifier(UIIdentifiers.waitingForViewer)
-            }
-            if canTap {
-                Label("Tap to continue", systemImage: "hand.tap.fill")
-                    .font(.caption)
-                    .foregroundStyle(theme.textPrimary)
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, idleHintActive ? 10 : 8)
-        .background(
-            Capsule().fill(theme.shade.opacity(idleHintActive ? 0.75 : 0.62))
-        )
-        .overlay(
-            Capsule().strokeBorder(
-                advance.trickWinner != nil || idleHintActive ? theme.accentStrong.opacity(0.7) : theme.textPrimary.opacity(0.15),
-                lineWidth: advance.trickWinner != nil || idleHintActive ? 1.2 : 0.5
+            HoldOverlay(
+                headline: advance.trickWinner.map { Text("\(projection.displayName(for: $0)) took the trick") },
+                waitingText: Text("Waiting for \(projection.displayName(for: advance.waitingOn))"),
+                tapHint: Text("Tap to continue"),
+                isIdleEscalated: idleHintActive,
+                accessibilityLabel: Text(verbatim: advance.trickWinner.map { projection.displayName(for: $0) } ?? ""),
+                ids: HoldOverlay.IDs(
+                    tap: UIIdentifiers.tapToAdvance,
+                    hold: UIIdentifiers.trickResultHold,
+                    waiting: UIIdentifiers.waitingForViewer
+                ),
+                onTap: onTapToAdvance
             )
-        )
-        .scaleEffect(idleHintActive ? 1.06 : 1.0)
-        .shadow(color: advance.trickWinner != nil || idleHintActive ? theme.accentStrong.opacity(0.45) : .black.opacity(0.25),
-                radius: advance.trickWinner != nil || idleHintActive ? 14 : 4)
-        .animation(.easeInOut(duration: 0.35), value: idleHintActive)
+        }
     }
 
     /// Real card-table layout: opponents are positioned around the felt

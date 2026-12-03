@@ -2,19 +2,11 @@ import SwiftUI
 import CardGameUI
 import PreferansEngine
 
-struct GameOverLayoutPolicy: Equatable {
-    var isRegularWidth: Bool
-    var usesAccessibilityText: Bool
-
-    /// Regular iPad gets a two-region terminal screen: standings stay in the
-    /// reading area while the actions occupy a predictable control column.
-    /// Accessibility text sizes keep the compact flow so labels never become
-    /// trapped in a narrow tablet column.
-    var usesTwoRegionComposition: Bool {
-        isRegularWidth && !usesAccessibilityText
-    }
-
-}
+/// Regular iPad gets a two-region terminal screen: standings stay in the
+/// reading area while the actions occupy a predictable control column.
+/// Accessibility text sizes keep the compact flow so labels never become
+/// trapped in a narrow tablet column.
+typealias GameOverLayoutPolicy = TwoRegionLayoutPolicy
 
 /// Inline game-over panel rendered on the felt at match end. Replaces the
 /// auto-presented modal sheet so the overflow menu (and the rest of the

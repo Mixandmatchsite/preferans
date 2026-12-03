@@ -258,7 +258,7 @@ enum TableCenterLayoutPolicy {
         for horizontalSizeClass: UserInterfaceSizeClass?,
         isPadDevice: Bool = false
     ) -> CardView.Size {
-        isPadDevice || horizontalSizeClass == .regular ? .large : .standard
+        ReadableCardScale.readable(isPadDevice: isPadDevice, horizontalSizeClass: horizontalSizeClass)
     }
 
     /// A talon lead shares the felt with the current trick. Keep it compact on
@@ -268,13 +268,13 @@ enum TableCenterLayoutPolicy {
         for horizontalSizeClass: UserInterfaceSizeClass?,
         isPadDevice: Bool = false
     ) -> CardView.Size {
-        isPadDevice || horizontalSizeClass == .regular ? .large : .compact
+        ReadableCardScale.compactWhenPhone(isPadDevice: isPadDevice, horizontalSizeClass: horizontalSizeClass)
     }
 
     static func talonCardSize(
         for horizontalSizeClass: UserInterfaceSizeClass?,
         isPadDevice: Bool = false
     ) -> CardView.Size {
-        isPadDevice || horizontalSizeClass == .regular ? .large : .standard
+        ReadableCardScale.readable(isPadDevice: isPadDevice, horizontalSizeClass: horizontalSizeClass)
     }
 }

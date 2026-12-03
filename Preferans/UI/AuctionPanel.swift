@@ -44,20 +44,7 @@ struct AuctionContextView: View {
     }
 
     private var auctionPanelTitle: some View {
-        HStack(spacing: 10) {
-            Rectangle()
-                .fill(theme.accent.opacity(0.38))
-                .frame(height: 0.6)
-            Text("Auction")
-                .font(.caption.weight(.bold))
-                .tracking(1.4)
-                .textCase(.uppercase)
-                .foregroundStyle(theme.accentStrong)
-                .fixedSize()
-            Rectangle()
-                .fill(theme.accent.opacity(0.38))
-                .frame(height: 0.6)
-        }
+        RuledTitle(Text("Auction"), style: .eyebrow)
     }
 
     private func auctionSeatPill(seat: SeatProjection) -> some View {

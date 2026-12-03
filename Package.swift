@@ -119,6 +119,7 @@ if isServerLane {
                 "PreferansEngine",
                 "PreferansEngineTestSupport",
                 "PreferansApp",
+                "CardGameUI",
                 .product(name: "SnapshotTesting", package: "swift-snapshot-testing"),
                 .product(name: "Dependencies", package: "swift-dependencies"),
                 .product(name: "DependenciesTestSupport", package: "swift-dependencies")

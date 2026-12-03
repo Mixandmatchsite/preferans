@@ -56,11 +56,7 @@ public struct OpponentSeatView: View {
     public var onDragCard: ((Card) -> Void)?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
-    public enum Orientation: Equatable {
-        case top
-        case left
-        case right
-    }
+    public typealias Orientation = SeatOrientation
 
     public init(
         seat: SeatProjection,
@@ -378,67 +374,15 @@ public struct OpponentSeatView: View {
     }
 }
 
-struct SeatOrderBadgeLayoutPolicy: Equatable {
-    var horizontalSizeClass: UserInterfaceSizeClass?
-    var isCondensed: Bool
-
-    var diameter: CGFloat {
-        switch (horizontalSizeClass, isCondensed) {
-        case (.regular, false): 24
-        case (.regular, true): 20
-        case (_, false): 20
-        case (_, true): 18
-        }
-    }
-}
-
-struct SeatOrderBadge: View {
-    @Environment(\.tableTheme) private var theme
-
-    var number: Int
-    var player: PlayerID
-    var isCurrentActor: Bool
-    var isCondensed: Bool
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-
-    init(
-        number: Int,
-        player: PlayerID,
-        isCurrentActor: Bool = false,
-        isCondensed: Bool = false
-    ) {
-        self.number = number
-        self.player = player
-        self.isCurrentActor = isCurrentActor
-        self.isCondensed = isCondensed
-    }
-
-    var body: some View {
-        let diameter = SeatOrderBadgeLayoutPolicy(
-            horizontalSizeClass: horizontalSizeClass,
-            isCondensed: isCondensed
-        ).diameter
-        Text("\(number)")
-            .font(.system(size: max(9, diameter * 0.48), weight: .heavy).monospacedDigit())
-            // Only the seat whose turn it is gets gold; every other seat
-            // number is quiet cream so bright gold reads as "act now", not
-            // "here is a number".
-            .foregroundStyle(isCurrentActor ? theme.onAccent : theme.textPrimary)
-            .frame(width: diameter, height: diameter)
-            .background(
-                Circle().fill(isCurrentActor ? theme.accentStrong : theme.shade.opacity(0.34))
-            )
-            .overlay(
-                Circle().strokeBorder(
-                    isCurrentActor
-                        ? theme.accentStrong.opacity(0.95)
-                        : theme.textPrimary.opacity(0.22),
-                    lineWidth: isCurrentActor ? 1.2 : 0.8
-                )
-            )
-            .shadow(color: isCurrentActor ? theme.accentStrong.opacity(0.35) : .clear,
-                    radius: isCurrentActor ? 6 : 0)
-            .accessibilityLabel(Text("Seat \(number)"))
-            .accessibilityIdentifier(UIIdentifiers.seatOrder(player))
+extension SeatOrderBadge {
+    /// The seat's 1-based playing order, read as "Seat 2".
+    init(number: Int, player: PlayerID, isCurrentActor: Bool = false, isCondensed: Bool = false) {
+        self.init(
+            number: number,
+            isCurrentActor: isCurrentActor,
+            isCondensed: isCondensed,
+            accessibilityLabel: Text("Seat \(number)"),
+            accessibilityID: UIIdentifiers.seatOrder(player)
+        )
     }
 }

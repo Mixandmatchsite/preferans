@@ -95,7 +95,7 @@ final class LobbyViewModelTests: AppTestCase {
 
         XCTAssertTrue(policy.usesTabletChrome)
         XCTAssertTrue(policy.usesTwoRegionComposition)
-        XCTAssertTrue(policy.stacksModeChoices)
+        XCTAssertTrue(policy.stacksChoices)
     }
 
     func testLobbyLayoutStacksIPadRegionsForAccessibilityText() {
@@ -106,7 +106,7 @@ final class LobbyViewModelTests: AppTestCase {
 
         XCTAssertTrue(policy.usesTabletChrome)
         XCTAssertFalse(policy.usesTwoRegionComposition)
-        XCTAssertTrue(policy.stacksModeChoices)
+        XCTAssertTrue(policy.stacksChoices)
     }
 
     func testLobbyLayoutKeepsIPhoneSingleColumn() {
@@ -118,7 +118,7 @@ final class LobbyViewModelTests: AppTestCase {
 
             XCTAssertFalse(policy.usesTabletChrome)
             XCTAssertFalse(policy.usesTwoRegionComposition)
-            XCTAssertEqual(policy.stacksModeChoices, usesAccessibilityText)
+            XCTAssertEqual(policy.stacksChoices, usesAccessibilityText)
         }
     }
 
@@ -131,7 +131,7 @@ final class LobbyViewModelTests: AppTestCase {
 
         XCTAssertTrue(policy.usesTabletChrome)
         XCTAssertFalse(policy.usesTwoRegionComposition)
-        XCTAssertTrue(policy.stacksModeChoices)
+        XCTAssertTrue(policy.stacksChoices)
     }
 
     func testBotStepperAddsAndRemovesFourthBot() {

@@ -5,22 +5,11 @@ import PreferansEngine
 import UIKit
 #endif
 
-struct OnlineWaitingRoomLayoutPolicy: Equatable {
-    var isRegularWidth: Bool
-    var usesAccessibilityText: Bool
-
-    var usesTwoRegionComposition: Bool {
-        isRegularWidth && !usesAccessibilityText
-    }
-
-    /// Normal iPad waiting rooms have enough vertical room to center the
-    /// invite/roster composition on the felt. Accessibility text and compact
-    /// phone layouts keep their natural top-aligned scroll so long labels and
-    /// the keyboard never push the primary controls out of view.
-    var centersContentVertically: Bool {
-        isRegularWidth && !usesAccessibilityText
-    }
-}
+/// Normal iPad waiting rooms split invite and roster and center them on the
+/// felt. Accessibility text and compact phone layouts keep their natural
+/// top-aligned scroll so long labels and the keyboard never push the primary
+/// controls out of view.
+typealias OnlineWaitingRoomLayoutPolicy = TwoRegionLayoutPolicy
 
 /// Pre-first-deal lobby for an online table. Replaces the old behavior of
 /// dropping the host straight onto a bare felt with a "Deal" button: here the

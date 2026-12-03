@@ -8,8 +8,12 @@ import PreferansEngine
 /// it doesn't camp on top of the trick area. The persistent per-seat badge
 /// (`OpponentSeatView` / viewer name plate) handles "what did X do?"
 /// look-up; this view handles "something just happened — look here".
+///
+/// Lifecycle and chrome come from the shared `CenterToast`; this view adds
+/// the action line and the matching bot insight.
 public struct CenterActionBanner: View {
     @Environment(\.tableTheme) private var theme
+    @Dependency(\.continuousClock) private var clock
 
     public var action: RecentAction?
     public var insight: BotDecisionExplanation?
@@ -17,7 +21,8 @@ public struct CenterActionBanner: View {
 
     /// How long the toast stays at full opacity before fading. The user's
     /// eyes need ~0.3s to land on it; 1.4s gives them time to read without
-    /// hiding the trick area for too long.
+    /// hiding the trick area for too long. A matching bot explanation holds
+    /// for 2.8s instead.
     public var holdDuration: Duration = .milliseconds(1400)
 
     public init(
@@ -32,32 +37,15 @@ public struct CenterActionBanner: View {
         self.holdDuration = holdDuration
     }
 
-    @State private var current: RecentAction?
-    @State private var dismissTask: Task<Void, Never>?
-
     public var body: some View {
-        ZStack {
-            if let current {
-                pill(for: current)
-                    .transition(
-                        .asymmetric(
-                            insertion: .scale(scale: 0.92).combined(with: .opacity),
-                            removal: .opacity
-                        )
-                    )
-                    .id(current.id)
-            }
+        CenterToast(
+            action,
+            hold: { matchingInsight(for: $0) == nil ? holdDuration : .milliseconds(2800) },
+            clock: clock,
+            accessibilityID: UIIdentifiers.actionBanner
+        ) { action in
+            pill(for: action)
         }
-        .animation(.spring(duration: 0.28, bounce: 0.18), value: current?.id)
-        .allowsHitTesting(false)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(UIIdentifiers.actionBanner)
-        .onChange(of: action?.id) { _, _ in handle(action) }
-        .onAppear { handle(action) }
-        // Without this the auto-dismiss task outlives the banner: harmless in
-        // effect (it only clears @State), but it keeps a sleeping task alive
-        // past the view's lifetime.
-        .onDisappear { dismissTask?.cancel() }
     }
 
     private func pill(for action: RecentAction) -> some View {
@@ -86,42 +74,6 @@ public struct CenterActionBanner: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityIdentifier(UIIdentifiers.botInsightBanner)
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(theme.panel)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(theme.accent.opacity(0.55), lineWidth: 1)
-        )
-        .shadow(color: Color.black.opacity(0.45), radius: 12, y: 4)
-        .frame(maxWidth: 340)
-    }
-
-    private func handle(_ next: RecentAction?) {
-        guard let next else {
-            dismissTask?.cancel()
-            current = nil
-            return
-        }
-        if current?.id == next.id { return }
-        current = next
-        dismissTask?.cancel()
-        let hold: Duration = matchingInsight(for: next) == nil
-            ? holdDuration
-            : .milliseconds(2800)
-        @Dependency(\.continuousClock) var clock
-        dismissTask = Task { @MainActor [clock] in
-            try? await clock.sleep(for: hold)
-            if Task.isCancelled { return }
-            if current?.id == next.id {
-                withAnimation(.easeOut(duration: 0.32)) {
-                    current = nil
-                }
             }
         }
     }

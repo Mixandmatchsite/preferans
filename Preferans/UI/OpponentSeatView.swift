@@ -302,7 +302,6 @@ public struct OpponentSeatView: View {
     }
 
     private var hiddenFan: some View {
-        let count = seat.hand.count
         let size: CardView.Size = if isDeemphasized {
             .compact
         } else if horizontalSizeClass == .regular {
@@ -310,15 +309,16 @@ public struct OpponentSeatView: View {
         } else {
             .standard
         }
-        let dims = size.dimensions
-        let cardsPerRow = 5
-        let rows = splitIntoRows(seat.hand, perRow: cardsPerRow)
-        return VStack(spacing: -dims.height * 0.55) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                fanRow(cards: row, size: size, stepFactor: isDeemphasized ? 0.62 : 0.50)
-            }
+        return StackedCardRows(
+            rows: CardRowsLayout.rows(seat.hand),
+            rowHeight: size.dimensions.height
+        ) { row, _ in
+            fanRow(
+                cards: row,
+                size: size,
+                stepFactor: isDeemphasized ? CardRowsLayout.deemphasizedPileStepFactor : CardRowsLayout.pileStepFactor
+            )
         }
-        .frame(height: count == 0 ? 0 : rowsHeight(rowCount: rows.count, cardHeight: dims.height, overlap: 0.55))
     }
 
     /// Face-up layout used when the projection has revealed the hand. Open
@@ -329,24 +329,21 @@ public struct OpponentSeatView: View {
             isPadDevice: isPadDevice,
             horizontalSizeClass: horizontalSizeClass
         )
-        let dims = cardSize.dimensions
-        let rows = openHandRows(seat.hand)
-        let rowHeight = dims.height + 12
-        return VStack(spacing: -rowHeight * 0.55) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                CardFanView(
-                    cards: row,
-                    playableCards: playableCards,
-                    selectedCards: selectedCards,
-                    seat: seat.player,
-                    size: cardSize,
-                    onTap: onSelectCard,
-                    onDoubleTap: onPlayCard,
-                    onDragEnded: onDragCard
-                )
-            }
+        return StackedCardRows(
+            rows: openHandRows(seat.hand),
+            rowHeight: CardFanLayout.height(cardHeight: cardSize.dimensions.height)
+        ) { row, _ in
+            CardFanView(
+                cards: row,
+                playableCards: playableCards,
+                selectedCards: selectedCards,
+                seat: seat.player,
+                size: cardSize,
+                onTap: onSelectCard,
+                onDoubleTap: onPlayCard,
+                onDragEnded: onDragCard
+            )
         }
-        .frame(height: rows.isEmpty ? 0 : rowsHeight(rowCount: rows.count, cardHeight: rowHeight, overlap: 0.55))
     }
 
     /// One horizontal row. `stepFactor` is the fraction of card width the
@@ -367,18 +364,6 @@ public struct OpponentSeatView: View {
         }
     }
 
-    /// Two-row split for hands wider than `perRow`. Top row gets the
-    /// remainder, bottom row gets the full row — that way 10 cards split
-    /// 5+5, 9 cards split 4+5, etc.
-    private func splitIntoRows(_ cards: [ProjectedCard], perRow: Int) -> [[ProjectedCard]] {
-        guard !cards.isEmpty else { return [] }
-        if cards.count <= perRow { return [cards] }
-        let topCount = cards.count - perRow
-        let top = Array(cards.prefix(topCount))
-        let bottom = Array(cards.suffix(perRow))
-        return [top, bottom]
-    }
-
     /// Sort revealed cards for table display, then split into readable rows
     /// of five. Unknown cards ride along at the end so the seat still
     /// renders all `seat.hand.count` slots.
@@ -389,14 +374,7 @@ public struct OpponentSeatView: View {
         let sorted = known
             .sortedForTableDisplay(order: cardSuitOrder)
             .map { ProjectedCard.known($0) } + hidden
-        return splitIntoRows(sorted, perRow: 5)
-    }
-
-    private func rowsHeight(rowCount: Int, cardHeight: CGFloat, overlap: CGFloat) -> CGFloat {
-        guard rowCount > 0 else { return 0 }
-        // Each subsequent row contributes only the visible (1 - overlap)
-        // slice on top of the first.
-        return cardHeight + CGFloat(rowCount - 1) * cardHeight * (1 - overlap)
+        return CardRowsLayout.rows(sorted)
     }
 }
 

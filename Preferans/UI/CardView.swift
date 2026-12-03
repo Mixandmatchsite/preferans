@@ -70,56 +70,10 @@ extension Array where Element == ProjectedCard {
     }
 }
 
+/// A Preferans card: the shared `PlayingCardView` with Preferans's card
+/// identifiers and the prikup corner badge.
 public struct CardView: View {
-    @Environment(\.tableTheme) private var theme
-
-    public enum Size: Equatable {
-        case standard
-        case compact
-        case large
-
-        var dimensions: CGSize {
-            switch self {
-            case .compact:  return CGSize(width: 38, height: 54)
-            case .standard: return CGSize(width: 52, height: 74)
-            case .large:    return CGSize(width: 64, height: 92)
-            }
-        }
-
-        var cornerRadius: CGFloat {
-            switch self {
-            case .compact:  return 5
-            case .standard: return 7
-            case .large:    return 9
-            }
-        }
-
-        var rankFont: Font {
-            switch self {
-            case .compact:  return .system(size: 11, weight: .bold, design: .rounded)
-            case .standard: return .system(size: 14, weight: .bold, design: .rounded)
-            case .large:    return .system(size: 17, weight: .bold, design: .rounded)
-            }
-        }
-
-        var pipFont: Font {
-            switch self {
-            case .compact:  return .system(size: 11, weight: .bold)
-            case .standard: return .system(size: 14, weight: .bold)
-            case .large:    return .system(size: 17, weight: .bold)
-            }
-        }
-
-        var centerFont: Font {
-            switch self {
-            case .compact:  return .system(size: 22, weight: .bold)
-            case .standard: return .system(size: 30, weight: .bold)
-            case .large:    return .system(size: 38, weight: .bold)
-            }
-        }
-    }
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    public typealias Size = PlayingCardSize
 
     public var card: ProjectedCard
     public var isPlayable: Bool
@@ -156,101 +110,19 @@ public struct CardView: View {
     }
 
     public var body: some View {
-        let dims = size.dimensions
-        Group {
-            if let known = card.knownCard {
-                cardFace(known: known)
-            } else {
-                cardBack
-            }
-        }
-        .frame(width: dims.width, height: dims.height)
-        .overlay {
-            RoundedRectangle(cornerRadius: size.cornerRadius)
-                .strokeBorder(borderColor, lineWidth: borderWidth)
-        }
-        .overlay(alignment: .topTrailing) {
+        PlayingCardView(
+            card.playingCardContent,
+            size: size,
+            isPlayable: isPlayable,
+            isSelected: isSelected,
+            isInteractive: true,
+            accessibilityID: identifier,
+            hiddenAccessibilityLabel: Text(verbatim: card.description)
+        ) {
             if isTalon {
-                Text("badge.prikup")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(theme.onAccent)
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 1)
-                    .background(theme.accent, in: Capsule())
-                    .padding(2)
-                    .accessibilityLabel("From the prikup")
+                PrikupBadge()
             }
         }
-        .shadow(color: .black.opacity(isPlayable ? 0.30 : 0.10), radius: isPlayable ? 6 : 2, y: isPlayable ? 3 : 1)
-        .scaleEffect(isSelected ? 1.10 : 1)
-        .offset(y: isSelected ? -8 : (isPlayable ? -3 : 0))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(card.description)
-        .accessibilityIdentifier(identifier)
-        .accessibilityAddTraits(.isButton)
-        .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.78), value: isSelected)
-    }
-
-    private func cardFace(known: Card) -> some View {
-        let color = known.suit.color(on: .cardFace)
-        let pad: CGFloat = size == .compact ? 3 : 4
-        return ZStack {
-            RoundedRectangle(cornerRadius: size.cornerRadius)
-                .fill(Color.white)
-            VStack {
-                HStack(alignment: .top) {
-                    pip(rank: known.rank, suit: known.suit, color: color)
-                    Spacer(minLength: 0)
-                }
-                Spacer(minLength: 0)
-                HStack(alignment: .bottom) {
-                    Spacer(minLength: 0)
-                    pip(rank: known.rank, suit: known.suit, color: color)
-                        .rotationEffect(.degrees(180))
-                }
-            }
-            .padding(pad)
-            Text(known.suit.symbol)
-                .font(size.centerFont)
-                .foregroundStyle(color)
-        }
-    }
-
-    private func pip(rank: Rank, suit: Suit, color: Color) -> some View {
-        VStack(spacing: 0) {
-            Text(rank.symbol)
-                .font(size.rankFont)
-            Text(suit.symbol)
-                .font(size.pipFont)
-        }
-        .foregroundStyle(color)
-        .lineLimit(1)
-        .fixedSize()
-    }
-
-    private var cardBack: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: size.cornerRadius)
-                .fill(theme.cardBack.gradient)
-            RoundedRectangle(cornerRadius: size.cornerRadius - 2)
-                .strokeBorder(theme.cardBackInk.opacity(0.65), lineWidth: 0.8)
-                .padding(3)
-            RoundedRectangle(cornerRadius: size.cornerRadius - 2)
-                .strokeBorder(theme.cardBackInk.opacity(0.20), lineWidth: 0.5)
-                .padding(6)
-            Image(systemName: theme.style.motif)
-                .font(size.pipFont)
-                .foregroundStyle(theme.cardBackInk)
-        }
-    }
-
-    private var borderColor: Color {
-        if isSelected { return theme.accent }
-        return .black.opacity(0.18)
-    }
-
-    private var borderWidth: CGFloat {
-        isSelected ? 2 : 0.6
     }
 
     private var identifier: String {
@@ -262,5 +134,31 @@ public struct CardView: View {
             return UIIdentifiers.hiddenCard(in: seat, index: indexInRow)
         }
         return ""
+    }
+}
+
+/// The "P" corner badge on cards just taken from the prikup.
+struct PrikupBadge: View {
+    var body: some View {
+        CornerBadge(Text("badge.prikup"), accessibilityLabel: Text("From the prikup"))
+    }
+}
+
+extension Card {
+    /// The printed face: rank and suit glyphs, red for hearts and diamonds,
+    /// spoken as the card's description ("A♠").
+    var playingCardFace: PlayingCardFace {
+        PlayingCardFace(
+            rank: rank.symbol,
+            suitSymbol: suit.symbol,
+            ink: suit == .hearts || suit == .diamonds ? .red : .black,
+            accessibilityLabel: description
+        )
+    }
+}
+
+extension ProjectedCard {
+    var playingCardContent: PlayingCardContent {
+        knownCard.map { .face($0.playingCardFace) } ?? .back
     }
 }

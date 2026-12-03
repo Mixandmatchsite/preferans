@@ -92,76 +92,27 @@ struct LobbyYourGamesSection: View {
     }
 
     private func continueRow(_ game: OnlineGameSummary) -> some View {
-        Button {
-            viewModel.resumeCloudflareOnlineRoom(game)
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "play.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(theme.accentStrong)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(continueTitle(game))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(theme.textPrimary)
-                    Text(continueSubtitle(game))
-                        .font(.caption2)
-                        .foregroundStyle(theme.textSecondary)
-                        .lineLimit(1)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if viewModel.isOnlineRoomLoading {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Image(systemName: "chevron.right")
-                        .font(.footnote)
-                        .foregroundStyle(theme.textMuted)
-                }
+        ResumeGameRow(
+            title: Text(verbatim: continueTitle(game)),
+            subtitle: Text(verbatim: continueSubtitle(game)),
+            isBusy: viewModel.isOnlineRoomLoading,
+            accessibilityID: UIIdentifiers.onlineGameResume(roomCode: game.roomCode),
+            abandonTitle: Text("Abandon game"),
+            onResume: { viewModel.resumeCloudflareOnlineRoom(game) },
+            onAbandon: {
+                await viewModel.abandonOnlineGame(game)
+                gameLibrary.removeLocally(roomCode: game.roomCode)
             }
-            .padding(10)
-            .background(theme.shade.opacity(0.22), in: RoundedRectangle(cornerRadius: 10))
-        }
-        .buttonStyle(.plain)
-        .disabled(viewModel.isOnlineRoomLoading)
-        .accessibilityIdentifier(UIIdentifiers.onlineGameResume(roomCode: game.roomCode))
-        .contextMenu {
-            Button(role: .destructive) {
-                Task {
-                    await viewModel.abandonOnlineGame(game)
-                    gameLibrary.removeLocally(roomCode: game.roomCode)
-                }
-            } label: {
-                Label("Abandon game", systemImage: "trash")
-            }
-        }
+        )
     }
 
     private func historyRow(_ game: OnlineGameSummary) -> some View {
-        Button {
-            onSelectFinishedGame(game)
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "flag.checkered")
-                    .font(.title3)
-                    .foregroundStyle(theme.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(historyTitle(game))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(theme.textPrimary)
-                    Text(historySubtitle(game))
-                        .font(.caption2)
-                        .foregroundStyle(theme.textSecondary)
-                        .lineLimit(1)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.footnote)
-                    .foregroundStyle(theme.textMuted)
-            }
-            .padding(10)
-            .background(theme.shade.opacity(0.22), in: RoundedRectangle(cornerRadius: 10))
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(UIIdentifiers.onlineGameHistory(roomCode: game.roomCode))
+        FinishedGameRow(
+            title: Text(verbatim: historyTitle(game)),
+            subtitle: Text(verbatim: historySubtitle(game)),
+            accessibilityID: UIIdentifiers.onlineGameHistory(roomCode: game.roomCode),
+            onOpen: { onSelectFinishedGame(game) }
+        )
     }
 
     private func continueTitle(_ game: OnlineGameSummary) -> String {
@@ -186,7 +137,7 @@ struct LobbyYourGamesSection: View {
         } else if game.botCount > 1 {
             parts.append(String(localized: "\(game.botCount) bots"))
         }
-        parts.append(LobbyFormat.relativeTime(game.updatedAt))
+        parts.append(RelativeTimeFormat.fromISO8601(game.updatedAt))
         return parts.joined(separator: " · ")
     }
 
@@ -198,7 +149,7 @@ struct LobbyYourGamesSection: View {
     }
 
     private func historySubtitle(_ game: OnlineGameSummary) -> String {
-        LobbyFormat.variantDisplayName(game.variant) + " · " + LobbyFormat.relativeTime(game.updatedAt)
+        LobbyFormat.variantDisplayName(game.variant) + " · " + RelativeTimeFormat.fromISO8601(game.updatedAt)
     }
 }
 

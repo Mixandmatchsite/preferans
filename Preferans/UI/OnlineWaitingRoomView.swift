@@ -22,7 +22,6 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .title3) private var seatIconWidth: CGFloat = 24
 
     @ObservedObject public var coordinator: Coordinator
     public var roomCode: String
@@ -331,48 +330,28 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
         }
     }
 
+    /// One combined element per seat: its identifier locates the row and its
+    /// accessibility value is a stable occupancy token ("you" / "human" /
+    /// "bot" / "open") tests can read without parsing visible copy.
     private func seatRow(index: Int, seat: WaitingRoomSeat) -> some View {
-        let info = occupancyInfo(seat.occupancy)
-        return HStack(spacing: 10) {
-            Image(systemName: info.icon)
-                .foregroundStyle(info.iconColor)
-                .font(.title3)
-                .frame(width: seatIconWidth)
-            info.title
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(info.isOpen ? theme.textSecondary : theme.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if coordinator.isPublicTable && !info.isOpen && !seat.occupancy.isBot {
-                Group {
-                    if seat.isReady { Text("Ready") }
-                    else { Text("Not ready") }
-                }
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(seat.isReady ? theme.accentStrong : theme.textMuted)
-            } else { occupancyPill(info) }
-        }
-        .padding(10)
-        .background(theme.shade.opacity(0.22), in: RoundedRectangle(cornerRadius: 10))
-        // One combined element per seat: its identifier locates the row and its
-        // accessibility value is a stable occupancy token ("you" / "human" /
-        // "bot" / "open") tests can read without parsing visible copy.
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(UIIdentifiers.waitingRoomSeat(index: index))
-        .accessibilityValue(info.token)
+        WaitingSeatRow(
+            seat: WaitingSeat(seat),
+            strings: seatStrings,
+            showsReadiness: coordinator.isPublicTable,
+            accessibilityID: UIIdentifiers.waitingRoomSeat(index: index)
+        )
     }
 
-    private func occupancyPill(_ info: OccupancyInfo) -> some View {
-        Text(info.pill)
-            .font(.caption2.weight(.bold))
-            .tracking(0.6)
-            .textCase(.uppercase)
-            .foregroundStyle(info.pillAccent ? theme.onAccent : theme.textSecondary)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(
-                info.pillAccent ? theme.accentStrong : theme.shade.opacity(0.30),
-                in: Capsule()
-            )
+    private var seatStrings: WaitingSeatStrings {
+        WaitingSeatStrings(
+            you: Text("You"),
+            joined: Text("Ready"),
+            bot: Text("Bot"),
+            open: Text("Open"),
+            openSeat: coordinator.isPublicTable ? Text("Waiting for a player…") : Text("Waiting for a friend…"),
+            ready: Text("Ready"),
+            notReady: Text("Not ready")
+        )
     }
 
     // MARK: - Host controls / waiting caption
@@ -516,62 +495,16 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
         EyebrowLabel(Text(text), textStyle: .caption2)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
+}
 
-    private struct OccupancyInfo {
-        let icon: String
-        let iconColor: Color
-        /// Built as `Text` (not `LocalizedStringKey`) so player names go out
-        /// `verbatim` — a name colliding with a catalog key must not be
-        /// translated — while the bot/open titles stay localizable.
-        let title: Text
-        let pill: LocalizedStringKey
-        let pillAccent: Bool
-        let isOpen: Bool
-        let token: String
-    }
-
-    private func occupancyInfo(_ occupancy: WaitingRoomSeat.Occupancy) -> OccupancyInfo {
-        switch occupancy {
-        case let .you(name):
-            return OccupancyInfo(
-                icon: "person.crop.circle.fill",
-                iconColor: theme.accentStrong,
-                title: Text(verbatim: name),
-                pill: "You",
-                pillAccent: true,
-                isOpen: false,
-                token: "you"
-            )
-        case let .human(name):
-            return OccupancyInfo(
-                icon: "person.crop.circle.fill",
-                iconColor: theme.accentStrong,
-                title: Text(verbatim: name),
-                pill: "Ready",
-                pillAccent: false,
-                isOpen: false,
-                token: "human"
-            )
-        case let .bot(name):
-            return OccupancyInfo(
-                icon: "cpu",
-                iconColor: theme.accent,
-                title: name.isEmpty ? Text("Bot") : Text(verbatim: name),
-                pill: "Bot",
-                pillAccent: false,
-                isOpen: false,
-                token: "bot"
-            )
-        case .openWaiting:
-            return OccupancyInfo(
-                icon: "hourglass",
-                iconColor: theme.textSecondary,
-                title: coordinator.isPublicTable ? Text("Waiting for a player…") : Text("Waiting for a friend…"),
-                pill: "Open",
-                pillAccent: false,
-                isOpen: true,
-                token: "open"
-            )
+private extension WaitingSeat {
+    init(_ seat: WaitingRoomSeat) {
+        let occupancy: WaitingSeat.Occupancy = switch seat.occupancy {
+        case let .you(name): .you(name: name)
+        case let .human(name): .human(name: name)
+        case let .bot(name): .bot(name: name)
+        case .openWaiting: .open
         }
+        self.init(id: seat.player.rawValue, occupancy: occupancy, isReady: seat.isReady)
     }
 }

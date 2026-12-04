@@ -1,8 +1,6 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
-#if canImport(UIKit)
-import UIKit
-#endif
 
 public struct OnlineRoomGameScreen<Coordinator: OnlineGamePresenting>: View {
     @Environment(\.tableTheme) private var theme
@@ -52,12 +50,7 @@ public struct OnlineRoomGameScreen<Coordinator: OnlineGamePresenting>: View {
                     connectionBanner("Sending move…", systemImage: "arrow.up.circle", color: .secondary)
                 }
                 if let error = coordinator.errorText {
-                    Text(error)
-                        .font(.caption)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(.regularMaterial, in: Capsule())
-                        .accessibilityIdentifier(UIIdentifiers.errorBanner)
+                    ErrorCapsule(Text(verbatim: error), accessibilityID: UIIdentifiers.errorBanner)
                 }
             }
             .padding(.top, 8)
@@ -92,27 +85,16 @@ public struct OnlineRoomGameScreen<Coordinator: OnlineGamePresenting>: View {
                 onLeaveTable: onLeaveTable,
                 leaveTableMessage: "You can return to this game from Your games in the lobby.",
                 extraMenu: {
-                    Section("Room") {
-                        // A bare Text renders as an inert, mislabeled menu
-                        // row — make the code actionable instead.
-                        Button {
-                            #if canImport(UIKit)
-                            UIPasteboard.general.string = roomCode
-                            #endif
-                        } label: {
-                            Label("Copy code \(roomCode)", systemImage: "doc.on.doc")
-                        }
-                        if let inviteURL {
-                            ShareLink(
-                                item: inviteURL,
-                                subject: Text("Join my Preferans table"),
-                                message: Text("Join my Preferans table \(roomCode)")
-                            ) {
-                                Label("Share invite", systemImage: "square.and.arrow.up")
-                            }
-                            .accessibilityIdentifier(UIIdentifiers.onlineShareInvite)
-                        }
-                    }
+                    RoomMenuSection(
+                        title: Text("Room"),
+                        roomCode: roomCode,
+                        copyTitle: Text("Copy code \(roomCode)"),
+                        inviteURL: inviteURL,
+                        shareTitle: Text("Share invite"),
+                        shareSubject: Text("Join my Preferans table"),
+                        shareMessage: Text("Join my Preferans table \(roomCode)"),
+                        shareID: UIIdentifiers.onlineShareInvite
+                    )
                 }
             )
             onlineFlowState(projection: authoritativeProjection)
@@ -142,25 +124,25 @@ public struct OnlineRoomGameScreen<Coordinator: OnlineGamePresenting>: View {
         systemImage: String,
         color: Color
     ) -> some View {
-        Label(text, systemImage: systemImage)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(color)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(.regularMaterial, in: Capsule())
-            .accessibilityIdentifier(UIIdentifiers.connectionBanner)
-            .accessibilityLabel("Connection status")
-            .accessibilityValue(Text(text))
+        ConnectionStatusBanner(
+            Text(text),
+            systemImage: systemImage,
+            tint: color,
+            accessibilityLabel: Text("Connection status"),
+            accessibilityID: UIIdentifiers.connectionBanner
+        )
     }
 
+    /// Machine-readable room state for UI tests: a 1 pt node XCUITest treats as on screen.
     private func onlineFlowState(projection: PlayerGameProjection) -> some View {
-        Text("room=\(roomCode) viewer=\(projection.viewer.rawValue) sequence=\(projection.sequence) phase=\(projection.phase.token)")
-            .font(.caption2)
-            .frame(width: 1, height: 1)
-            .opacity(0.01)
-            .accessibilityIdentifier(UIIdentifiers.onlineFlowState)
-            .accessibilityLabel("Online flow state")
-            .accessibilityValue("room \(roomCode), viewer \(projection.viewer.rawValue), sequence \(projection.sequence), phase \(projection.phase.token)")
+        AccessibilityProbe(
+            Text("room=\(roomCode) viewer=\(projection.viewer.rawValue) sequence=\(projection.sequence) phase=\(projection.phase.token)"),
+            accessibilityID: UIIdentifiers.onlineFlowState,
+            label: Text("Online flow state"),
+            value: Text("room \(roomCode), viewer \(projection.viewer.rawValue), sequence \(projection.sequence), phase \(projection.phase.token)"),
+            footprint: .pixel(opacity: 0.01, clipped: false)
+        )
+        .font(.caption2)
     }
 
 }

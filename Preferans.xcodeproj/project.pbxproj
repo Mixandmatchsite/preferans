@@ -10,6 +10,7 @@
 		265F5A4613A45F1440C8983C /* TableLayoutModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FE74F7934DC869F438C1D09 /* TableLayoutModel.swift */; };
 		629CD2A61B09C049A5EFF417 /* PreferansEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 278EC2F8A1F0DB99CF8D5FCB /* PreferansEngine */; };
 		B00000000000000000000DE1 /* Dependencies in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000DE0 /* Dependencies */; };
+		B00000000000000000000DE3 /* CardGameUI in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000DE2 /* CardGameUI */; };
 		A00000000000000000000008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000018 /* Assets.xcassets */; };
 		B00000000000000000000001 /* PreferansApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000031 /* PreferansApp.swift */; };
 		B00000000000000000000002 /* GameViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000032 /* GameViewModel.swift */; };
@@ -37,7 +38,6 @@
 		B00000000000000000000C00 /* SettlementComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000C01 /* SettlementComposer.swift */; };
 		B00000000000000000000065 /* TableTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000075 /* TableTheme.swift */; };
 		B00000000000000000000066 /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000076 /* SettingsScreen.swift */; };
-		B00000000000000000000067 /* ScoreFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000077 /* ScoreFormatting.swift */; };
 		B00000000000000000000068 /* GameOverCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000078 /* GameOverCard.swift */; };
 		B00000000000000000000069 /* DealStateStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000079 /* DealStateStrip.swift */; };
 		B0000000000000000000007A /* RecentAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000008A /* RecentAction.swift */; };
@@ -160,7 +160,6 @@
 		B00000000000000000000C01 /* SettlementComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/SettlementComposer.swift; sourceTree = "<group>"; };
 		B00000000000000000000075 /* TableTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/TableTheme.swift; sourceTree = "<group>"; };
 		B00000000000000000000076 /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/SettingsScreen.swift; sourceTree = "<group>"; };
-		B00000000000000000000077 /* ScoreFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/ScoreFormatting.swift; sourceTree = "<group>"; };
 		B00000000000000000000078 /* GameOverCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/GameOverCard.swift; sourceTree = "<group>"; };
 		B00000000000000000000079 /* DealStateStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/DealStateStrip.swift; sourceTree = "<group>"; };
 		B0000000000000000000008A /* RecentAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/RecentAction.swift; sourceTree = "<group>"; };
@@ -233,6 +232,7 @@
 			files = (
 				629CD2A61B09C049A5EFF417 /* PreferansEngine in Frameworks */,
 				B00000000000000000000DE1 /* Dependencies in Frameworks */,
+				B00000000000000000000DE3 /* CardGameUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -332,7 +332,6 @@
 				B00000000000000000000075 /* TableTheme.swift */,
 				C0DE00000000000000000301 /* ThemeGallery.swift */,
 				B00000000000000000000076 /* SettingsScreen.swift */,
-				B00000000000000000000077 /* ScoreFormatting.swift */,
 				B00000000000000000000078 /* GameOverCard.swift */,
 				B00000000000000000000079 /* DealStateStrip.swift */,
 				B0000000000000000000008A /* RecentAction.swift */,
@@ -401,6 +400,7 @@
 			packageProductDependencies = (
 				278EC2F8A1F0DB99CF8D5FCB /* PreferansEngine */,
 				B00000000000000000000DE0 /* Dependencies */,
+				B00000000000000000000DE2 /* CardGameUI */,
 			);
 			productName = Preferans;
 			productReference = A00000000000000000000010 /* Preferans.app */;
@@ -564,7 +564,6 @@
 				B00000000000000000000065 /* TableTheme.swift in Sources */,
 				C0DE00000000000000000302 /* ThemeGallery.swift in Sources */,
 				B00000000000000000000066 /* SettingsScreen.swift in Sources */,
-				B00000000000000000000067 /* ScoreFormatting.swift in Sources */,
 				B00000000000000000000068 /* GameOverCard.swift in Sources */,
 				B00000000000000000000069 /* DealStateStrip.swift in Sources */,
 				B0000000000000000000007A /* RecentAction.swift in Sources */,
@@ -861,6 +860,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 62AF80135366400C1234D2F2 /* XCLocalSwiftPackageReference "." */;
 			productName = Dependencies;
+		};
+		B00000000000000000000DE2 /* CardGameUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 62AF80135366400C1234D2F2 /* XCLocalSwiftPackageReference "." */;
+			productName = CardGameUI;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

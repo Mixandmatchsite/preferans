@@ -1,4 +1,5 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
 /// Opponent seat rendered as a real face-down hand fan + a quiet name
@@ -55,11 +56,7 @@ public struct OpponentSeatView: View {
     public var onDragCard: ((Card) -> Void)?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
-    public enum Orientation: Equatable {
-        case top
-        case left
-        case right
-    }
+    public typealias Orientation = SeatOrientation
 
     public init(
         seat: SeatProjection,
@@ -141,14 +138,13 @@ public struct OpponentSeatView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .accessibilityIdentifier(UIIdentifiers.scorePlayer(seat.player))
-            Text("OUT")
-                .font(.caption2.weight(.bold))
-                .tracking(0.5)
-                .foregroundStyle(theme.onAccent)
-                .padding(.horizontal, 5)
-                .padding(.vertical, 1)
-                .background(theme.textSecondary, in: Capsule())
-                .accessibilityIdentifier(UIIdentifiers.seatRole(seat.player))
+            StatusPill(
+                Text("OUT"),
+                tone: .inverse,
+                tracking: 0.5,
+                horizontalPadding: 5,
+                accessibilityID: UIIdentifiers.seatRole(seat.player)
+            )
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
@@ -163,11 +159,7 @@ public struct OpponentSeatView: View {
     private var nameChip: some View {
         VStack(alignment: .leading, spacing: 2) {
             if seat.isCurrentActor {
-                Text("Acting")
-                    .frame(width: 0, height: 0)
-                    .clipped()
-                    .opacity(0)
-                    .accessibilityIdentifier(UIIdentifiers.seatCurrentActor(seat.player))
+                AccessibilityProbe(Text("Acting"), accessibilityID: UIIdentifiers.seatCurrentActor(seat.player))
             }
             HStack(spacing: 6) {
                 if let seatOrder {
@@ -301,7 +293,6 @@ public struct OpponentSeatView: View {
     }
 
     private var hiddenFan: some View {
-        let count = seat.hand.count
         let size: CardView.Size = if isDeemphasized {
             .compact
         } else if horizontalSizeClass == .regular {
@@ -309,15 +300,16 @@ public struct OpponentSeatView: View {
         } else {
             .standard
         }
-        let dims = size.dimensions
-        let cardsPerRow = 5
-        let rows = splitIntoRows(seat.hand, perRow: cardsPerRow)
-        return VStack(spacing: -dims.height * 0.55) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                fanRow(cards: row, size: size, stepFactor: isDeemphasized ? 0.62 : 0.50)
-            }
+        return StackedCardRows(
+            rows: CardRowsLayout.rows(seat.hand),
+            rowHeight: size.dimensions.height
+        ) { row, _ in
+            fanRow(
+                cards: row,
+                size: size,
+                stepFactor: isDeemphasized ? CardRowsLayout.deemphasizedPileStepFactor : CardRowsLayout.pileStepFactor
+            )
         }
-        .frame(height: count == 0 ? 0 : rowsHeight(rowCount: rows.count, cardHeight: dims.height, overlap: 0.55))
     }
 
     /// Face-up layout used when the projection has revealed the hand. Open
@@ -328,24 +320,21 @@ public struct OpponentSeatView: View {
             isPadDevice: isPadDevice,
             horizontalSizeClass: horizontalSizeClass
         )
-        let dims = cardSize.dimensions
-        let rows = openHandRows(seat.hand)
-        let rowHeight = dims.height + 12
-        return VStack(spacing: -rowHeight * 0.55) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                CardFanView(
-                    cards: row,
-                    playableCards: playableCards,
-                    selectedCards: selectedCards,
-                    seat: seat.player,
-                    size: cardSize,
-                    onTap: onSelectCard,
-                    onDoubleTap: onPlayCard,
-                    onDragEnded: onDragCard
-                )
-            }
+        return StackedCardRows(
+            rows: openHandRows(seat.hand),
+            rowHeight: CardFanLayout.height(cardHeight: cardSize.dimensions.height)
+        ) { row, _ in
+            CardFanView(
+                cards: row,
+                playableCards: playableCards,
+                selectedCards: selectedCards,
+                seat: seat.player,
+                size: cardSize,
+                onTap: onSelectCard,
+                onDoubleTap: onPlayCard,
+                onDragEnded: onDragCard
+            )
         }
-        .frame(height: rows.isEmpty ? 0 : rowsHeight(rowCount: rows.count, cardHeight: rowHeight, overlap: 0.55))
     }
 
     /// One horizontal row. `stepFactor` is the fraction of card width the
@@ -366,18 +355,6 @@ public struct OpponentSeatView: View {
         }
     }
 
-    /// Two-row split for hands wider than `perRow`. Top row gets the
-    /// remainder, bottom row gets the full row — that way 10 cards split
-    /// 5+5, 9 cards split 4+5, etc.
-    private func splitIntoRows(_ cards: [ProjectedCard], perRow: Int) -> [[ProjectedCard]] {
-        guard !cards.isEmpty else { return [] }
-        if cards.count <= perRow { return [cards] }
-        let topCount = cards.count - perRow
-        let top = Array(cards.prefix(topCount))
-        let bottom = Array(cards.suffix(perRow))
-        return [top, bottom]
-    }
-
     /// Sort revealed cards for table display, then split into readable rows
     /// of five. Unknown cards ride along at the end so the seat still
     /// renders all `seat.hand.count` slots.
@@ -388,78 +365,19 @@ public struct OpponentSeatView: View {
         let sorted = known
             .sortedForTableDisplay(order: cardSuitOrder)
             .map { ProjectedCard.known($0) } + hidden
-        return splitIntoRows(sorted, perRow: 5)
-    }
-
-    private func rowsHeight(rowCount: Int, cardHeight: CGFloat, overlap: CGFloat) -> CGFloat {
-        guard rowCount > 0 else { return 0 }
-        // Each subsequent row contributes only the visible (1 - overlap)
-        // slice on top of the first.
-        return cardHeight + CGFloat(rowCount - 1) * cardHeight * (1 - overlap)
+        return CardRowsLayout.rows(sorted)
     }
 }
 
-struct SeatOrderBadgeLayoutPolicy: Equatable {
-    var horizontalSizeClass: UserInterfaceSizeClass?
-    var isCondensed: Bool
-
-    var diameter: CGFloat {
-        switch (horizontalSizeClass, isCondensed) {
-        case (.regular, false): 24
-        case (.regular, true): 20
-        case (_, false): 20
-        case (_, true): 18
-        }
-    }
-}
-
-struct SeatOrderBadge: View {
-    @Environment(\.tableTheme) private var theme
-
-    var number: Int
-    var player: PlayerID
-    var isCurrentActor: Bool
-    var isCondensed: Bool
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-
-    init(
-        number: Int,
-        player: PlayerID,
-        isCurrentActor: Bool = false,
-        isCondensed: Bool = false
-    ) {
-        self.number = number
-        self.player = player
-        self.isCurrentActor = isCurrentActor
-        self.isCondensed = isCondensed
-    }
-
-    var body: some View {
-        let diameter = SeatOrderBadgeLayoutPolicy(
-            horizontalSizeClass: horizontalSizeClass,
-            isCondensed: isCondensed
-        ).diameter
-        Text("\(number)")
-            .font(.system(size: max(9, diameter * 0.48), weight: .heavy).monospacedDigit())
-            // Only the seat whose turn it is gets gold; every other seat
-            // number is quiet cream so bright gold reads as "act now", not
-            // "here is a number".
-            .foregroundStyle(isCurrentActor ? theme.onAccent : theme.textPrimary)
-            .frame(width: diameter, height: diameter)
-            .background(
-                Circle().fill(isCurrentActor ? theme.accentStrong : theme.shade.opacity(0.34))
-            )
-            .overlay(
-                Circle().strokeBorder(
-                    isCurrentActor
-                        ? theme.accentStrong.opacity(0.95)
-                        : theme.textPrimary.opacity(0.22),
-                    lineWidth: isCurrentActor ? 1.2 : 0.8
-                )
-            )
-            .shadow(color: isCurrentActor ? theme.accentStrong.opacity(0.35) : .clear,
-                    radius: isCurrentActor ? 6 : 0)
-            .accessibilityLabel(Text("Seat \(number)"))
-            .accessibilityIdentifier(UIIdentifiers.seatOrder(player))
+extension SeatOrderBadge {
+    /// The seat's 1-based playing order, read as "Seat 2".
+    init(number: Int, player: PlayerID, isCurrentActor: Bool = false, isCondensed: Bool = false) {
+        self.init(
+            number: number,
+            isCurrentActor: isCurrentActor,
+            isCondensed: isCondensed,
+            accessibilityLabel: Text("Seat \(number)"),
+            accessibilityID: UIIdentifiers.seatOrder(player)
+        )
     }
 }

@@ -1,6 +1,7 @@
 import Foundation
 import StoreKit
 import SwiftUI
+import CardGameUI
 
 enum ClubStoreEnvironment: String, Sendable {
     case production = "Production"

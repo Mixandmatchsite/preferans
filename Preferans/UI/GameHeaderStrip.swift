@@ -1,4 +1,5 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
 // MARK: - Header strip
@@ -36,62 +37,41 @@ extension ProjectionGameScreen {
         }
     }
 
-    /// Keep the target independent of the symbol's visual size.
-    private func headerIconTarget<Glyph: View>(_ glyph: Glyph) -> some View {
-        glyph
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-    }
-
     private var lastTrickButton: some View {
-        Button {
+        TableIconButton(
+            systemImage: "arrow.counterclockwise.circle.fill",
+            tint: theme.accentStrong,
+            accessibilityLabel: Text("Last trick"),
+            accessibilityID: UIIdentifiers.buttonLastTrick
+        ) {
             activeSheet = .lastTrick
-        } label: {
-            headerIconTarget(
-                Image(systemName: "arrow.counterclockwise.circle.fill")
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(theme.accentStrong, theme.shade.opacity(0.30))
-                    .font(.title3)
-            )
         }
-        .accessibilityLabel("Last trick")
-        .accessibilityIdentifier(UIIdentifiers.buttonLastTrick)
     }
 
     /// One-tap exit from the live table. Always reachable so the user is
     /// never trapped — confirms before tearing down the match so a
     /// mistapped exit doesn't lose the deal.
     private var leaveButton: some View {
-        Button {
+        TableIconButton(
+            systemImage: "xmark.circle.fill",
+            accessibilityLabel: Text("Leave table"),
+            accessibilityID: UIIdentifiers.buttonLeaveTable
+        ) {
             showLeaveConfirm = true
-        } label: {
-            headerIconTarget(
-                Image(systemName: "xmark.circle.fill")
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(theme.textPrimary, theme.shade.opacity(0.30))
-                    .font(.title3)
-            )
         }
-        .accessibilityLabel("Leave table")
-        .accessibilityIdentifier(UIIdentifiers.buttonLeaveTable)
     }
 
     /// Surfaces the scoresheet directly in the header instead of burying it
     /// in the overflow menu — it's the most-wanted info during a match.
     private var scoresheetButton: some View {
-        Button {
+        TableIconButton(
+            systemImage: "tablecells.fill",
+            style: .capsule,
+            accessibilityLabel: Text("Scoresheet"),
+            accessibilityID: UIIdentifiers.buttonScoreSheet
+        ) {
             activeSheet = .score
-        } label: {
-            headerIconTarget(
-                Image(systemName: "tablecells.fill")
-                    .foregroundStyle(theme.textPrimary)
-                    .font(.subheadline.weight(.semibold))
-                    .padding(6)
-                    .background(theme.shade.opacity(0.30), in: Capsule())
-            )
         }
-        .accessibilityLabel("Scoresheet")
-        .accessibilityIdentifier(UIIdentifiers.buttonScoreSheet)
     }
 
     private var phaseChip: some View {
@@ -119,13 +99,9 @@ extension ProjectionGameScreen {
                 // the message would. Keep the AX node so XCUI tests that
                 // sample phase.message in idle still find a label, but make
                 // it invisible so the chip stays compact.
-                Localized.statusText(projection)
+                AccessibilityProbe(Localized.statusText(projection), accessibilityID: UIIdentifiers.phaseMessage)
                     .font(.caption)
                     .lineLimit(1)
-                    .frame(width: 0, height: 0)
-                    .clipped()
-                    .opacity(0)
-                    .accessibilityIdentifier(UIIdentifiers.phaseMessage)
             }
         }
         .padding(.horizontal, 10)
@@ -164,13 +140,8 @@ extension ProjectionGameScreen {
                 }
             }
         } label: {
-            headerIconTarget(
-                Image(systemName: "ellipsis.circle.fill")
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(theme.textPrimary, theme.shade.opacity(0.30))
-                    .font(.title3)
-            )
-            .accessibilityLabel("Menu")
+            TableIconLabel(systemImage: "ellipsis.circle.fill")
+                .accessibilityLabel("Menu")
         }
         .accessibilityIdentifier(UIIdentifiers.overflowMenu)
     }

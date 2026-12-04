@@ -1,4 +1,5 @@
 import XCTest
+import CardGameUI
 @testable import PreferansApp
 import PreferansEngine
 
@@ -136,9 +137,9 @@ final class DealSummaryPresentationTests: XCTestCase {
     }
 
     func testFractionalBalancesKeepPrecisionAndSuppressNegativeZero() {
-        XCTAssertEqual(ScoreFormatting.balance(40.0 / 3), "+13.3")
-        XCTAssertEqual(ScoreFormatting.balance(-20.0 / 3), "-6.7")
-        XCTAssertEqual(ScoreFormatting.balance(-0.00001), "0.0")
+        XCTAssertEqual(ScoreFormat.signedDecimal(40.0 / 3), "+13.3")
+        XCTAssertEqual(ScoreFormat.signedDecimal(-20.0 / 3), "-6.7")
+        XCTAssertEqual(ScoreFormat.signedDecimal(-0.00001), "0.0")
     }
 
     private func assertBalances(

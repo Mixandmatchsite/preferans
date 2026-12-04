@@ -1,4 +1,5 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
 enum GameSheetDestination: String, Identifiable {
@@ -45,7 +46,12 @@ struct GameDetailSheet: View {
     }
 
     private var scoreSheet: some View {
-        NavigationStack {
+        TableSheet(
+            title: Text("Scoresheet"),
+            doneTitle: Text("Done"),
+            onDone: onDismiss,
+            doneID: UIIdentifiers.buttonDismissSheet
+        ) {
             ScrollView {
                 ScoreBoardView(
                     score: projection.score,
@@ -54,22 +60,16 @@ struct GameDetailSheet: View {
                 )
                     .padding()
             }
-            .feltBackground()
-            .navigationTitle("Scoresheet")
-            .themeNavigationChrome()
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .automatic) {
-                    dismissButton
-                }
-            }
         }
     }
 
     private var lastTrickSheet: some View {
-        NavigationStack {
+        TableSheet(
+            title: Text("Last trick"),
+            doneTitle: Text("Done"),
+            onDone: onDismiss,
+            doneID: UIIdentifiers.buttonDismissSheet
+        ) {
             Group {
                 if let trick = projection.lastCompletedTrick {
                     LastTrickView(projection: projection, trick: trick)
@@ -83,22 +83,6 @@ struct GameDetailSheet: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .feltBackground()
-            .navigationTitle("Last trick")
-            .themeNavigationChrome()
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .automatic) {
-                    dismissButton
-                }
-            }
         }
-    }
-
-    private var dismissButton: some View {
-        Button("Done", action: onDismiss)
-            .accessibilityIdentifier(UIIdentifiers.buttonDismissSheet)
     }
 }

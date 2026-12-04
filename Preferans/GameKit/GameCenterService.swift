@@ -1,5 +1,6 @@
 #if canImport(GameKit) && canImport(UIKit)
 import SwiftUI
+import CardGameUI
 import UIKit
 import GameKit
 import PreferansEngine

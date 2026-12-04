@@ -1,4 +1,5 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
 struct LastTrickView: View {
@@ -14,11 +15,7 @@ struct LastTrickView: View {
                     .font(.headline.weight(.heavy))
                     .foregroundStyle(theme.accentStrong)
                     .multilineTextAlignment(.center)
-                Text("Last trick")
-                    .font(.caption.weight(.bold))
-                    .tracking(1.1)
-                    .textCase(.uppercase)
-                    .foregroundStyle(theme.textSecondary)
+                EyebrowLabel(Text("Last trick"), tone: .secondary, weight: .bold, tracking: 1.1)
             }
             HStack(alignment: .bottom, spacing: 12) {
                 ForEach(Array(trick.tablePlays.enumerated()), id: \.offset) { _, play in

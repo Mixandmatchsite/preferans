@@ -1,4 +1,5 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
 struct ActivityLogSheet: View {
@@ -30,7 +31,14 @@ struct ActivityLogSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        TableSheet(
+            title: Text("Activity log"),
+            doneTitle: Text("Done"),
+            onDone: onDone,
+            doneID: UIIdentifiers.buttonDismissSheet,
+            background: .gradient,
+            accessibilityID: UIIdentifiers.Panel.eventLog.rawValue
+        ) {
             Group {
                 if entries.isEmpty && botInsights.isEmpty {
                     ActivityLogEmptyState()
@@ -78,23 +86,6 @@ struct ActivityLogSheet: View {
                     .environment(\.defaultMinListRowHeight, 1)
                 }
             }
-            .background {
-                theme.gradient
-                    .ignoresSafeArea()
-            }
-            .navigationTitle("Activity log")
-            .themeNavigationChrome()
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .automatic) {
-                    Button("Done") { onDone() }
-                        .accessibilityIdentifier(UIIdentifiers.buttonDismissSheet)
-                }
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(UIIdentifiers.Panel.eventLog.rawValue)
         }
     }
 }

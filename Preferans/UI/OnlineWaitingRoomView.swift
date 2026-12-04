@@ -1,25 +1,12 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
-#if canImport(UIKit)
-import UIKit
-#endif
 
-struct OnlineWaitingRoomLayoutPolicy: Equatable {
-    var isRegularWidth: Bool
-    var usesAccessibilityText: Bool
-
-    var usesTwoRegionComposition: Bool {
-        isRegularWidth && !usesAccessibilityText
-    }
-
-    /// Normal iPad waiting rooms have enough vertical room to center the
-    /// invite/roster composition on the felt. Accessibility text and compact
-    /// phone layouts keep their natural top-aligned scroll so long labels and
-    /// the keyboard never push the primary controls out of view.
-    var centersContentVertically: Bool {
-        isRegularWidth && !usesAccessibilityText
-    }
-}
+/// Normal iPad waiting rooms split invite and roster and center them on the
+/// felt. Accessibility text and compact phone layouts keep their natural
+/// top-aligned scroll so long labels and the keyboard never push the primary
+/// controls out of view.
+typealias OnlineWaitingRoomLayoutPolicy = TwoRegionLayoutPolicy
 
 /// Pre-first-deal lobby for an online table. Replaces the old behavior of
 /// dropping the host straight onto a bare felt with a "Deal" button: here the
@@ -32,7 +19,6 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .title3) private var seatIconWidth: CGFloat = 24
 
     @ObservedObject public var coordinator: Coordinator
     public var roomCode: String
@@ -43,8 +29,6 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
     @State private var isStarting = false
     @State private var showClub = false
     @ObservedObject private var club = ClubMembership.shared
-    /// Transient "Copied" confirmation after tapping the room code.
-    @State private var didCopyCode = false
 
     public init(
         coordinator: Coordinator,
@@ -148,10 +132,29 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
         }
     }
 
+    /// Tap-to-copy code chip (the only hand-off for rooms without a share
+    /// link), the share button and a hint, as one invite region.
     private var inviteRegion: some View {
-        invitePanel
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(UIIdentifiers.waitingRoomInviteRegion)
+        InviteCodePanel(
+            roomCode: roomCode,
+            inviteURL: inviteURL,
+            strings: InviteCodeStrings(
+                roomCodeLabel: Text("Room code"),
+                copyHint: Text("Copies the room code"),
+                copy: Text("Copy code"),
+                copied: Text("Copied"),
+                share: Text("Share invite link"),
+                shareSubject: Text("Join my Preferans table"),
+                shareMessage: Text("Join my Preferans table \(roomCode)"),
+                hintWithLink: Text("Share this link so friends can join — or read them the code."),
+                hintWithoutLink: Text("Tap the code to copy it, or read it to your friends.")
+            ),
+            ids: InviteCodeIDs(
+                region: UIIdentifiers.waitingRoomInviteRegion,
+                code: UIIdentifiers.onlineRoomCode,
+                share: UIIdentifiers.onlineShareInvite
+            )
+        )
     }
 
     private var rosterRegion: some View {
@@ -220,116 +223,6 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
         }
     }
 
-    // MARK: - Invite
-
-    private var invitePanel: some View {
-        VStack(spacing: 12) {
-            // Tap-to-copy: long-press text selection is undiscoverable, and
-            // in-memory/offline rooms have no share link at all — the code
-            // chip is then the only way to hand the room to a friend.
-            Button {
-                #if canImport(UIKit)
-                UIPasteboard.general.string = roomCode
-                #endif
-                withAnimation(.easeOut(duration: 0.15)) { didCopyCode = true }
-                Task {
-                    try? await Task.sleep(nanoseconds: 1_600_000_000)
-                    withAnimation(.easeIn(duration: 0.3)) { didCopyCode = false }
-                }
-            } label: {
-                inviteCodeLabel
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Copies the room code")
-            if let inviteURL {
-                ShareLink(
-                    item: inviteURL,
-                    subject: Text("Join my Preferans table"),
-                    message: Text("Join my Preferans table \(roomCode)")
-                ) {
-                    HStack {
-                        Image(systemName: "square.and.arrow.up")
-                        Text("Share invite link")
-                            .fontWeight(.semibold)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.feltPrimary)
-                .controlSize(.large)
-                .accessibilityIdentifier(UIIdentifiers.onlineShareInvite)
-
-                Text("Share this link so friends can join — or read them the code.")
-                    .font(.caption2)
-                    .foregroundStyle(theme.textMuted)
-                    .multilineTextAlignment(.center)
-            } else {
-                Text("Tap the code to copy it, or read it to your friends.")
-                    .font(.caption2)
-                    .foregroundStyle(theme.textMuted)
-                    .multilineTextAlignment(.center)
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: 16).fill(theme.shade.opacity(0.30))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .strokeBorder(theme.accent.opacity(0.22), lineWidth: 0.5)
-        )
-    }
-
-    @ViewBuilder
-    private var inviteCodeLabel: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(spacing: 8) {
-                Text(verbatim: roomCode)
-                    .font(.title2.bold().monospaced())
-                    .foregroundStyle(theme.textPrimary)
-                    .accessibilityLabel("Room code")
-                    .accessibilityValue(roomCode)
-                    .accessibilityIdentifier(UIIdentifiers.onlineRoomCode)
-                if didCopyCode {
-                    Label("Copied", systemImage: "checkmark")
-                        .foregroundStyle(theme.onAccent)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(theme.accentStrong, in: Capsule())
-                        .transition(.opacity.combined(with: .scale(scale: 0.85)))
-                } else {
-                    Label("Copy code", systemImage: "doc.on.doc")
-                        .foregroundStyle(theme.accentStrong)
-                }
-            }
-            .font(.headline.weight(.semibold))
-        } else {
-            HStack(spacing: 8) {
-                Image(systemName: "number")
-                    .foregroundStyle(theme.accentStrong)
-                Text(verbatim: roomCode)
-                    .font(.title2.bold().monospaced())
-                    .foregroundStyle(theme.textPrimary)
-                    .accessibilityLabel("Room code")
-                    .accessibilityValue(roomCode)
-                    .accessibilityIdentifier(UIIdentifiers.onlineRoomCode)
-                if didCopyCode {
-                    Label("Copied", systemImage: "checkmark")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(theme.onAccent)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(theme.accentStrong, in: Capsule())
-                        .transition(.opacity.combined(with: .scale(scale: 0.85)))
-                } else {
-                    Image(systemName: "doc.on.doc")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(theme.textSecondary)
-                }
-            }
-        }
-    }
-
     // MARK: - Seats
 
     private var seatList: some View {
@@ -341,48 +234,28 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
         }
     }
 
+    /// One combined element per seat: its identifier locates the row and its
+    /// accessibility value is a stable occupancy token ("you" / "human" /
+    /// "bot" / "open") tests can read without parsing visible copy.
     private func seatRow(index: Int, seat: WaitingRoomSeat) -> some View {
-        let info = occupancyInfo(seat.occupancy)
-        return HStack(spacing: 10) {
-            Image(systemName: info.icon)
-                .foregroundStyle(info.iconColor)
-                .font(.title3)
-                .frame(width: seatIconWidth)
-            info.title
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(info.isOpen ? theme.textSecondary : theme.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if coordinator.isPublicTable && !info.isOpen && !seat.occupancy.isBot {
-                Group {
-                    if seat.isReady { Text("Ready") }
-                    else { Text("Not ready") }
-                }
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(seat.isReady ? theme.accentStrong : theme.textMuted)
-            } else { occupancyPill(info) }
-        }
-        .padding(10)
-        .background(theme.shade.opacity(0.22), in: RoundedRectangle(cornerRadius: 10))
-        // One combined element per seat: its identifier locates the row and its
-        // accessibility value is a stable occupancy token ("you" / "human" /
-        // "bot" / "open") tests can read without parsing visible copy.
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(UIIdentifiers.waitingRoomSeat(index: index))
-        .accessibilityValue(info.token)
+        WaitingSeatRow(
+            seat: WaitingSeat(seat),
+            strings: seatStrings,
+            showsReadiness: coordinator.isPublicTable,
+            accessibilityID: UIIdentifiers.waitingRoomSeat(index: index)
+        )
     }
 
-    private func occupancyPill(_ info: OccupancyInfo) -> some View {
-        Text(info.pill)
-            .font(.caption2.weight(.bold))
-            .tracking(0.6)
-            .textCase(.uppercase)
-            .foregroundStyle(info.pillAccent ? theme.onAccent : theme.textSecondary)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(
-                info.pillAccent ? theme.accentStrong : theme.shade.opacity(0.30),
-                in: Capsule()
-            )
+    private var seatStrings: WaitingSeatStrings {
+        WaitingSeatStrings(
+            you: Text("You"),
+            joined: Text("Ready"),
+            bot: Text("Bot"),
+            open: Text("Open"),
+            openSeat: coordinator.isPublicTable ? Text("Waiting for a player…") : Text("Waiting for a friend…"),
+            ready: Text("Ready"),
+            notReady: Text("Not ready")
+        )
     }
 
     // MARK: - Host controls / waiting caption
@@ -523,69 +396,19 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
     }
 
     private func sectionLabel(_ text: LocalizedStringKey) -> some View {
-        Text(text)
-            .font(.caption2.weight(.semibold))
-            .tracking(1.2)
-            .textCase(.uppercase)
-            .foregroundStyle(theme.accent)
+        EyebrowLabel(Text(text), textStyle: .caption2)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
+}
 
-    private struct OccupancyInfo {
-        let icon: String
-        let iconColor: Color
-        /// Built as `Text` (not `LocalizedStringKey`) so player names go out
-        /// `verbatim` — a name colliding with a catalog key must not be
-        /// translated — while the bot/open titles stay localizable.
-        let title: Text
-        let pill: LocalizedStringKey
-        let pillAccent: Bool
-        let isOpen: Bool
-        let token: String
-    }
-
-    private func occupancyInfo(_ occupancy: WaitingRoomSeat.Occupancy) -> OccupancyInfo {
-        switch occupancy {
-        case let .you(name):
-            return OccupancyInfo(
-                icon: "person.crop.circle.fill",
-                iconColor: theme.accentStrong,
-                title: Text(verbatim: name),
-                pill: "You",
-                pillAccent: true,
-                isOpen: false,
-                token: "you"
-            )
-        case let .human(name):
-            return OccupancyInfo(
-                icon: "person.crop.circle.fill",
-                iconColor: theme.accentStrong,
-                title: Text(verbatim: name),
-                pill: "Ready",
-                pillAccent: false,
-                isOpen: false,
-                token: "human"
-            )
-        case let .bot(name):
-            return OccupancyInfo(
-                icon: "cpu",
-                iconColor: theme.accent,
-                title: name.isEmpty ? Text("Bot") : Text(verbatim: name),
-                pill: "Bot",
-                pillAccent: false,
-                isOpen: false,
-                token: "bot"
-            )
-        case .openWaiting:
-            return OccupancyInfo(
-                icon: "hourglass",
-                iconColor: theme.textSecondary,
-                title: coordinator.isPublicTable ? Text("Waiting for a player…") : Text("Waiting for a friend…"),
-                pill: "Open",
-                pillAccent: false,
-                isOpen: true,
-                token: "open"
-            )
+private extension WaitingSeat {
+    init(_ seat: WaitingRoomSeat) {
+        let occupancy: WaitingSeat.Occupancy = switch seat.occupancy {
+        case let .you(name): .you(name: name)
+        case let .human(name): .human(name: name)
+        case let .bot(name): .bot(name: name)
+        case .openWaiting: .open
         }
+        self.init(id: seat.player.rawValue, occupancy: occupancy, isReady: seat.isReady)
     }
 }

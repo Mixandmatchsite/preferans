@@ -1,4 +1,5 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
 /// Compact, persistent deal-state band. The strip keeps the table state in
@@ -106,11 +107,7 @@ public struct DealStateStrip: View {
     }
 
     private func phaseLabel(_ text: LocalizedStringKey) -> some View {
-        Text(text)
-            .font(.caption.weight(.bold))
-            .tracking(0.8)
-            .textCase(.uppercase)
-            .foregroundStyle(theme.textPrimary)
+        EyebrowLabel(Text(text), tone: .primary, weight: .bold, tracking: 0.8)
             .lineLimit(1)
     }
 

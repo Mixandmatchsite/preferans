@@ -1,6 +1,7 @@
 import Foundation
 import PreferansEngine
 import SwiftUI
+import CardGameUI
 
 public enum PreferansVariant: String, CaseIterable, Identifiable, Equatable, Codable {
     // Persisted identifiers stay stable so saved tables retain their rules.

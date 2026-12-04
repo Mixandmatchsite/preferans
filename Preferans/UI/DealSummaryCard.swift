@@ -1,17 +1,11 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
-struct DealSummaryLayoutPolicy: Equatable {
-    var isRegularWidth: Bool
-    var usesAccessibilityText: Bool
-
-    /// A regular iPad can give the result and the score explanation separate
-    /// reading columns. Accessibility text sizes keep the compact flow so
-    /// the score explanation never gets squeezed into a narrow pane.
-    var usesTwoRegionComposition: Bool {
-        isRegularWidth && !usesAccessibilityText
-    }
-}
+/// A regular iPad can give the result and the score explanation separate
+/// reading columns. Accessibility text sizes keep the compact flow so
+/// the score explanation never gets squeezed into a narrow pane.
+typealias DealSummaryLayoutPolicy = TwoRegionLayoutPolicy
 
 /// Rich centered card shown when a deal has just been scored. Its disclosure
 /// state belongs to this deal-scoped surface, so leaving the phase destroys
@@ -80,12 +74,13 @@ struct DealSummaryCard: View {
     private var resultColumn: some View {
         VStack(spacing: 14) {
             VStack(spacing: 6) {
-                Text(LocalizedStringKey(result.settlement == nil ? "Deal complete" : "Agreed result"))
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(theme.accentStrong)
-                    .tracking(1.4)
-                    .textCase(.uppercase)
-                    .accessibilityIdentifier(UIIdentifiers.dealResultStatus)
+                EyebrowLabel(
+                    Text(LocalizedStringKey(result.settlement == nil ? "Deal complete" : "Agreed result")),
+                    tone: .accentStrong,
+                    weight: .bold,
+                    tracking: 1.4
+                )
+                .accessibilityIdentifier(UIIdentifiers.dealResultStatus)
                 Localized.dealResultHeadline(result, in: projection)
                     .font(.headline)
                     .foregroundStyle(theme.textPrimary)

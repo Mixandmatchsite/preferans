@@ -1,4 +1,5 @@
 import XCTest
+import CardGameUI
 @testable import PreferansApp
 import PreferansEngine
 
@@ -10,7 +11,7 @@ final class TableLayoutModelTests: XCTestCase {
                 horizontalSizeClass: .compact,
                 verticalSizeClass: .regular
             ),
-            .iPad
+            .tablet
         )
         XCTAssertEqual(
             ProjectionGameLayoutPolicy.resolve(
@@ -18,7 +19,7 @@ final class TableLayoutModelTests: XCTestCase {
                 horizontalSizeClass: .compact,
                 verticalSizeClass: .compact
             ),
-            .iPad
+            .tablet
         )
     }
 
@@ -146,19 +147,19 @@ final class TableLayoutModelTests: XCTestCase {
 
     func testSeatOrderBadgesScaleForPhoneAndIPadCompositions() {
         XCTAssertEqual(
-            SeatOrderBadgeLayoutPolicy(horizontalSizeClass: .compact, isCondensed: false).diameter,
+            SeatOrderBadge.diameter(horizontalSizeClass: .compact, isCondensed: false),
             20
         )
         XCTAssertEqual(
-            SeatOrderBadgeLayoutPolicy(horizontalSizeClass: .compact, isCondensed: true).diameter,
+            SeatOrderBadge.diameter(horizontalSizeClass: .compact, isCondensed: true),
             18
         )
         XCTAssertEqual(
-            SeatOrderBadgeLayoutPolicy(horizontalSizeClass: .regular, isCondensed: false).diameter,
+            SeatOrderBadge.diameter(horizontalSizeClass: .regular, isCondensed: false),
             24
         )
         XCTAssertEqual(
-            SeatOrderBadgeLayoutPolicy(horizontalSizeClass: .regular, isCondensed: true).diameter,
+            SeatOrderBadge.diameter(horizontalSizeClass: .regular, isCondensed: true),
             20
         )
     }

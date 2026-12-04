@@ -1,19 +1,12 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
-struct GameOverLayoutPolicy: Equatable {
-    var isRegularWidth: Bool
-    var usesAccessibilityText: Bool
-
-    /// Regular iPad gets a two-region terminal screen: standings stay in the
-    /// reading area while the actions occupy a predictable control column.
-    /// Accessibility text sizes keep the compact flow so labels never become
-    /// trapped in a narrow tablet column.
-    var usesTwoRegionComposition: Bool {
-        isRegularWidth && !usesAccessibilityText
-    }
-
-}
+/// Regular iPad gets a two-region terminal screen: standings stay in the
+/// reading area while the actions occupy a predictable control column.
+/// Accessibility text sizes keep the compact flow so labels never become
+/// trapped in a narrow tablet column.
+typealias GameOverLayoutPolicy = TwoRegionLayoutPolicy
 
 /// Inline game-over panel rendered on the felt at match end. Replaces the
 /// auto-presented modal sheet so the overflow menu (and the rest of the
@@ -191,12 +184,13 @@ public struct GameOverCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .accessibilityIdentifier(UIIdentifiers.gameOverStandingPlayer(rank: index + 1))
-                        Text(ScoreFormatting.balance(standing.balance))
-                            .monospacedDigit()
-                            .fixedSize()
-                            .accessibilityLabel("Balance")
-                            .accessibilityValue(ScoreFormatting.balance(standing.balance))
-                            .accessibilityIdentifier(UIIdentifiers.gameOverStandingBalance(rank: index + 1))
+                        BalanceText(
+                            standing.balance,
+                            tone: .inherited,
+                            accessibilityLabel: Text("Balance"),
+                            accessibilityID: UIIdentifiers.gameOverStandingBalance(rank: index + 1)
+                        )
+                        .fixedSize()
                     }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(theme.textPrimary)

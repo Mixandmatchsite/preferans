@@ -51,6 +51,7 @@ if isServerLane {
     products = [
         .library(name: "PreferansEngine", targets: ["PreferansEngine"]),
         .library(name: "PreferansApp", targets: ["PreferansApp"]),
+        .library(name: "CardGameUI", targets: ["CardGameUI"]),
         .library(name: "PreferansServerCore", targets: ["PreferansServerCore"]),
         .executable(name: "PreferansServer", targets: ["PreferansServer"])
     ]
@@ -61,6 +62,8 @@ if isServerLane {
     ]
     targets = [
         .target(name: "PreferansEngine", dependencies: ["CardGameCore"]),
+        // Shared SwiftUI kit from the pinned core (Apple platforms only).
+        .target(name: "CardGameUI", path: "Vendor/card-game-core/Sources/CardGameUI"),
         .target(
             name: "PreferansEngineTestSupport",
             dependencies: ["PreferansEngine"],
@@ -95,6 +98,7 @@ if isServerLane {
             name: "PreferansApp",
             dependencies: [
                 "PreferansEngine",
+                "CardGameUI",
                 .product(name: "Dependencies", package: "swift-dependencies")
             ],
             path: "Preferans",
@@ -115,6 +119,7 @@ if isServerLane {
                 "PreferansEngine",
                 "PreferansEngineTestSupport",
                 "PreferansApp",
+                "CardGameUI",
                 .product(name: "SnapshotTesting", package: "swift-snapshot-testing"),
                 .product(name: "Dependencies", package: "swift-dependencies"),
                 .product(name: "DependenciesTestSupport", package: "swift-dependencies")
@@ -129,7 +134,7 @@ let package = Package(
     name: "PreferansEngine",
     defaultLocalization: "en",
     platforms: [
-        .iOS(.v16),
+        .iOS(.v17),
         .macOS(.v14),
         .tvOS(.v16),
         .watchOS(.v9)

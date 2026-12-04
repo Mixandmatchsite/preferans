@@ -1,4 +1,5 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
 /// The scoresheet is shown on two fundamentally different surfaces: a system
@@ -164,25 +165,13 @@ public struct ScoreBoardView: View {
     }
 
     private func metricHeading(_ title: LocalizedStringKey) -> some View {
-        Text(title)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(theme.textSecondary)
-            .textCase(.uppercase)
-            .tracking(0.6)
+        EyebrowLabel(Text(title), tone: .secondary, tracking: 0.6)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
     }
 
     private func balanceBadge(balance: Double, id: String) -> some View {
-        let formatted = ScoreFormatting.balance(balance)
-        let color: Color = balance > 0.05 ? theme.success : (balance < -0.05 ? theme.error : theme.textSecondary)
-        return Text(formatted)
-            .font(.subheadline.bold().monospacedDigit())
-            .foregroundStyle(color)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(color.opacity(0.12), in: Capsule())
-            .accessibilityIdentifier(id)
+        BalanceText(balance, style: .badge, accessibilityID: id)
     }
 
     // MARK: - Legend

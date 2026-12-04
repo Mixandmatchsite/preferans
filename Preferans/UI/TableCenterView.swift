@@ -1,4 +1,5 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
 /// The center of the felt owns phase content, the current trick, and the
@@ -126,11 +127,7 @@ struct TableCenterView: View {
             isPadDevice: isPadDevice
         )
         let content = VStack(spacing: 8) {
-            Text(title)
-                .font(.caption.weight(.bold))
-                .tracking(1.2)
-                .textCase(.uppercase)
-                .foregroundStyle(theme.accentStrong)
+            EyebrowLabel(Text(title), tone: .accentStrong, weight: .bold)
             HStack(spacing: 6) {
                 ForEach(Array(projection.talon.enumerated()), id: \.offset) { _, card in
                     CardView(card: card, size: cardSize, region: .talon)
@@ -257,7 +254,7 @@ enum TableCenterLayoutPolicy {
         for horizontalSizeClass: UserInterfaceSizeClass?,
         isPadDevice: Bool = false
     ) -> CardView.Size {
-        isPadDevice || horizontalSizeClass == .regular ? .large : .standard
+        ReadableCardScale.readable(isPadDevice: isPadDevice, horizontalSizeClass: horizontalSizeClass)
     }
 
     /// A talon lead shares the felt with the current trick. Keep it compact on
@@ -267,13 +264,13 @@ enum TableCenterLayoutPolicy {
         for horizontalSizeClass: UserInterfaceSizeClass?,
         isPadDevice: Bool = false
     ) -> CardView.Size {
-        isPadDevice || horizontalSizeClass == .regular ? .large : .compact
+        ReadableCardScale.compactWhenPhone(isPadDevice: isPadDevice, horizontalSizeClass: horizontalSizeClass)
     }
 
     static func talonCardSize(
         for horizontalSizeClass: UserInterfaceSizeClass?,
         isPadDevice: Bool = false
     ) -> CardView.Size {
-        isPadDevice || horizontalSizeClass == .regular ? .large : .standard
+        ReadableCardScale.readable(isPadDevice: isPadDevice, horizontalSizeClass: horizontalSizeClass)
     }
 }

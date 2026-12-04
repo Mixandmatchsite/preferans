@@ -1,4 +1,5 @@
 import SwiftUI
+import CardGameUI
 import PreferansEngine
 
 public struct LocalGameScreen: View {
@@ -57,13 +58,8 @@ public struct LocalGameScreen: View {
         }
         .overlay(alignment: .top) {
             if let error = model.displayableError {
-                Text(error)
-                    .font(.caption)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(.regularMaterial, in: Capsule())
+                ErrorCapsule(Text(verbatim: error), accessibilityID: UIIdentifiers.errorBanner)
                     .padding(.top, 8)
-                    .accessibilityIdentifier(UIIdentifiers.errorBanner)
             }
         }
     }

@@ -134,7 +134,7 @@ let package = Package(
     name: "PreferansEngine",
     defaultLocalization: "en",
     platforms: [
-        .iOS(.v16),
+        .iOS(.v17),
         .macOS(.v14),
         .tvOS(.v16),
         .watchOS(.v9)

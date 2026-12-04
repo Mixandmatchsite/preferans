@@ -97,10 +97,13 @@ transactions from the other environment.
 The first Club submission requires the app version, subscription group
 version and monthly subscription version in one review draft. Build 41 is
 App Store eligible; build 40 is deliberately Internal Only. App Store Connect
-required UPFRONT prices for all 175 territories even with availability set to
-USA only. `AppStore/fill-club-pricing.mjs` fills missing draft prices from
-Apple's equalizations without modifying the USA anchor or sale territories.
-Do not use it to change an approved listing or broaden availability.
+required UPFRONT prices for all 175 territories even when only the US test
+storefront was enabled. After submitting build 41, Club availability was aligned
+with all 173 Preferans storefronts, with mainland China and Vietnam still
+excluded. The submission retained manual release and stayed queued for review.
+`AppStore/fill-club-pricing.mjs` records the original pricing setup and only
+accepts the original USA-only draft. Do not use it to reprice existing offers
+or broaden availability.
 
 ## Production rollout
 

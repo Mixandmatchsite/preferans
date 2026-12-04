@@ -2,7 +2,7 @@ Preferans 1.0.4 (41)
 
 CLUB PURCHASE AND RESTORE
 
-1. Use a US Apple Sandbox storefront (Club is currently available only in the United States).
+1. Use an Apple Sandbox account in a supported storefront. The US Sandbox storefront is a known test path; Club is configured for the same storefronts as Preferans, including Ukraine. StoreKit shows the region-specific price.
 2. Open Settings (gear icon) > Join Preferans Club, or select the Club button on the last onboarding page.
 3. Use Sign in with Apple in the app. A guest can play at a subscriber's table, but cannot own a subscription.
 4. Tap Subscribe and complete the Apple Sandbox sheet. No real charge occurs. The Club screen should show that Club is active.

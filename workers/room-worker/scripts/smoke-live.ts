@@ -52,17 +52,20 @@ for (const count of [3, 4]) {
       requestedPlayerID: seats[i]
     }, accounts[i].sessionToken));
     rooms.forEach(room => sockets.push(connection(room.websocketURL)));
-    await sockets[0].wait(frame => frame.connectedPlayerIDs?.length === count);
+    const presence = await sockets[0].wait(frame =>
+      frame.type === "presence" && frame.connectedPlayerIDs?.length === count);
+    const manager = seats.findIndex(seat => seat.rawValue === presence.room.hostPlayerID.rawValue);
+    assert.ok(manager >= 0, "Room did not elect a connected lobby manager");
     console.log(`SMOKE seats=${count} phase=connected elapsedMs=${Math.round(performance.now() - started)}`);
     const clientNonce = crypto.randomUUID();
     const command = JSON.stringify({ type: "wire", message: { clientAction: { _0: {
       schemaVersion: ROOM_SCHEMA_VERSION, tableID: created.authoritativeTableID,
-      actor: seats[0], action: { startDeal: {} }, clientNonce, baseHostSequence: 0,
+      actor: seats[manager], action: { startDeal: {} }, clientNonce, baseHostSequence: 0,
       sentAt: new Date().toISOString()
     } } } });
-    sockets[0].socket.send(command);
-    const receipt = await sockets[0].wait(frame => frame.type === "receipt" && frame.receipt.clientNonce === clientNonce);
-    assert.equal(receipt.receipt.status, "accepted");
+    sockets[manager].socket.send(command);
+    const receipt = await sockets[manager].wait(frame => frame.type === "receipt" && frame.receipt.clientNonce === clientNonce);
+    assert.equal(receipt.receipt.status, "accepted", `Start deal rejected: ${receipt.receipt.code ?? "unknown"}`);
     for (let i = 0; i < count; i++) {
       const frame = await sockets[i].wait(frame => frame.message?.projection?._0.sequence === 1);
       assert.equal(frame.authority, "server");
@@ -70,7 +73,7 @@ for (const count of [3, 4]) {
       assert.equal(frame.message.projection._0.projection.phase.bidding !== undefined, true);
       assert.equal(frame.message.projection._0.state, undefined);
     }
-    sockets[0].socket.send(command); // same ID must not deal twice
+    sockets[manager].socket.send(command); // same ID must not deal twice
     sockets[1].socket.close();
     const resumed = connection(rooms[1].websocketURL); sockets.push(resumed);
     const replay = await resumed.wait(frame => frame.message?.projection?._0.sequence === 1);

@@ -2,7 +2,7 @@ import Foundation
 import StoreKit
 import SwiftUI
 
-enum ClubStoreEnvironment: String {
+enum ClubStoreEnvironment: String, Sendable {
     case production = "Production"
     case sandbox = "Sandbox"
 
@@ -23,6 +23,7 @@ struct ClubStatus: Decodable, Equatable {
     var expiresAt: Date?
     var freeLimit: Int?
     var freeRemaining: Int?
+    var quotaEnforced: Bool?
     var resetsAt: Date?
     var requiresAppleSignIn: Bool?
     var purchasesAvailable: Bool?
@@ -37,7 +38,8 @@ struct ClubAPI {
         request.timeoutInterval = 20
         request.setValue("Bearer \(sessionToken)", forHTTPHeaderField: "Authorization")
         if let transaction {
-            guard let environment = ClubStoreEnvironment(transaction.environment) else {
+            guard let environment = ClubStoreEnvironment(transaction.environment),
+                  AppIdentifiers.clubStoreEnvironment == environment else {
                 throw URLError(.unsupportedURL)
             }
             request.httpMethod = "POST"
@@ -98,6 +100,32 @@ final class ClubMembership: ObservableObject {
         }
     }
 
+    #if DEBUG
+    // On-device QA only. Do not log account or transaction identifiers.
+    static func reportSandboxStoreKit() async {
+        let storefront = await Storefront.current?.countryCode ?? "unknown"
+        let paymentsAllowed = AppStore.canMakePayments
+        print("CLUB_STOREKIT storefront=\(storefront) paymentsAllowed=\(paymentsAllowed)")
+        do {
+            let products = try await Product.products(for: [Self.productID])
+            let periods = products.map { product in
+                product.subscription.map { "\($0.subscriptionPeriod.value) \($0.subscriptionPeriod.unit)" } ?? "none"
+            }
+            let monthly = products.contains(where: isMonthlyClubProduct)
+            print("CLUB_STOREKIT count=\(products.count) monthly=\(monthly) periods=\(periods)")
+        } catch {
+            let failure = error as NSError
+            print("CLUB_STOREKIT requestError=\(failure.domain):\(failure.code)")
+        }
+    }
+    #endif
+
+    private static func isMonthlyClubProduct(_ product: Product) -> Bool {
+        product.id == Self.productID && product.type == .autoRenewable &&
+        product.subscription?.subscriptionPeriod.unit == .month &&
+        product.subscription?.subscriptionPeriod.value == 1
+    }
+
     deinit { updates?.cancel() }
 
     func disconnect() {
@@ -133,14 +161,11 @@ final class ClubMembership: ObservableObject {
             status = loaded
             errorText = nil
             product = nil
-            if loaded.enabled && loaded.requiresAppleSignIn == false && loaded.purchasesAvailable == true {
+            if loaded.enabled && loaded.requiresAppleSignIn == false && loaded.purchasesAvailable == true
+                && AppIdentifiers.clubStoreEnvironment != nil {
                 let products = try await Product.products(for: [Self.productID])
                 guard sessionToken == token, generation == requestGeneration else { return }
-                product = products.first(where: {
-                    $0.id == Self.productID && $0.type == .autoRenewable &&
-                    $0.subscription?.subscriptionPeriod.unit == .month &&
-                    $0.subscription?.subscriptionPeriod.value == 1
-                })
+                product = products.first(where: Self.isMonthlyClubProduct)
                 // Picks up an unfinished purchase or purchase made on another
                 // device without requiring the user to buy a second time.
                 for await entitlement in StoreKit.Transaction.currentEntitlements {
@@ -185,6 +210,7 @@ final class ClubMembership: ObservableObject {
 
     func restore() async {
         guard !isBusy, status?.enabled == true, status?.requiresAppleSignIn == false,
+              AppIdentifiers.clubStoreEnvironment != nil,
               let expectedSession = sessionToken else { return }
         isBusy = true
         notice = nil
@@ -202,7 +228,8 @@ final class ClubMembership: ObservableObject {
     private func deliver(_ transaction: StoreKit.Transaction, expectedSession: String? = nil) async {
         guard let token = sessionToken, expectedSession == nil || token == expectedSession,
               status?.enabled == true, status?.purchasesAvailable == true,
-              let account = status?.appAccountToken, ClubStoreEnvironment(transaction.environment) != nil else { return }
+              let account = status?.appAccountToken, let environment = ClubStoreEnvironment(transaction.environment),
+              AppIdentifiers.clubStoreEnvironment == environment else { return }
         guard transaction.appAccountToken == account else {
             errorText = ClubCopy.text(.wrongAccount)
             return
@@ -227,12 +254,20 @@ final class ClubMembership: ObservableObject {
 }
 
 enum ClubCopy {
-    enum Key { case title, bots, terms, privacy, explanation, tableNeedsAccess, subscribed, remaining, signIn, signInHere, unavailable, checkoutUnavailable, subscribe, restore, manage, legal, renewal, pending, unverified, wrongAccount, restored, noSubscription, reset, refresh, join, headline, unlimited, unlimitedDetail, oneTable, oneTableDetail, fiveFree, fiveFreeDetail, monthly, loading }
+    enum Key { case title, bots, terms, privacy, explanation, tableNeedsAccess, subscribed, remaining, signIn, signInHere, unavailable, notLaunched, accessCheckFailed, checkoutUnavailable, subscribe, restore, manage, legal, renewal, pending, unverified, wrongAccount, restored, noSubscription, reset, refresh, join, headline, unlimited, unlimitedDetail, oneTable, oneTableDetail, fiveFree, fiveFreeDetail, monthly, loading }
+    static var sandboxNotice: String {
+        switch AppLanguage.current {
+        case .en: return "Sandbox: purchases are tests. Test tables and accounts are separate."
+        case .ru: return "Sandbox: покупки тестовые. Столы и аккаунты работают отдельно от обычной игры."
+        case .uk: return "Sandbox: покупки тестові. Столи й акаунти працюють окремо від звичайної гри."
+        }
+    }
+
     static func text(_ key: Key) -> String {
         let values: (String, String, String)
         switch key {
-        case .title: values = ("Preferans Club", "Preferans Club", "Preferans Club")
-        case .join: values = ("Join Preferans Club", "Вступить в Preferans Club", "Вступити до Preferans Club")
+        case .title: values = ("Preferans Club", "Клуб «Преферанс»", "Клуб «Преферанс»")
+        case .join: values = ("Join Preferans Club", "Вступить в клуб «Преферанс»", "Вступити до клубу «Преферанс»")
         case .headline: values = ("A seat for every friend.", "Место для каждого друга", "Місце для кожного друга")
         case .unlimited: values = ("Unlimited online pulkas", "Онлайн-пули без лимита", "Онлайн-пулі без ліміту")
         case .unlimitedDetail: values = ("Play as many tables as you like with Club.", "С Club садитесь за стол сколько угодно.", "З Club сідайте за стіл скільки завгодно.")
@@ -248,8 +283,10 @@ enum ClubCopy {
         case .subscribed: values = ("Club active. Your whole table is covered.", "Club активен. Весь ваш стол играет бесплатно.", "Club активний. Увесь ваш стіл грає безкоштовно.")
         case .remaining: values = ("Free pulkas remaining", "Осталось бесплатных пуль", "Залишилося безкоштовних пуль")
         case .signIn: values = ("Sign in with Apple in the lobby for your monthly allowance or to subscribe. Guests can join a Club member’s table.", "Войдите через Apple в лобби для ежемесячного лимита или подписки. Гости могут играть за столом подписчика Club.", "Увійдіть через Apple в лобі для щомісячного ліміту або підписки. Гості можуть грати за столом підписника Club.")
-        case .signInHere: values = ("Sign in with Apple to use your monthly allowance or subscribe.", "Войдите через Apple, чтобы использовать бесплатные пули или оформить подписку.", "Увійдіть через Apple, щоб використати безкоштовні пулі або оформити підписку.")
+        case .signInHere: values = ("Sign in with Apple to check whether Club is available for your account.", "Войдите через Apple, чтобы проверить, доступен ли клуб для вашего аккаунта.", "Увійдіть через Apple, щоб перевірити, чи доступний клуб для вашого акаунта.")
         case .unavailable: values = ("Subscriptions are not available yet. Your existing online access is unchanged.", "Подписка пока недоступна. Текущий доступ к онлайн-игре не изменён.", "Підписка поки недоступна. Поточний доступ до онлайн-гри не змінено.")
+        case .notLaunched: values = ("Club subscriptions are not enabled yet. You can still play online as usual.", "Покупка подписки ещё не включена. Вы можете играть онлайн как обычно.", "Покупку підписки ще не ввімкнено. Ви можете грати онлайн як і раніше.")
+        case .accessCheckFailed: values = ("Could not check Club access. Try again.", "Не удалось проверить доступ к клубу. Попробуйте ещё раз.", "Не вдалося перевірити доступ до клубу. Спробуйте ще раз.")
         case .checkoutUnavailable: values = ("Purchases are temporarily unavailable. Use your remaining free entries or join a Club member’s table.", "Покупки временно недоступны. Используйте оставшиеся бесплатные пули или играйте за столом подписчика Club.", "Покупки тимчасово недоступні. Використовуйте решту безкоштовних пуль або грайте за столом підписника Club.")
         case .subscribe: values = ("Subscribe", "Подписаться", "Підписатися")
         case .restore: values = ("Restore purchases", "Восстановить покупки", "Відновити покупки")

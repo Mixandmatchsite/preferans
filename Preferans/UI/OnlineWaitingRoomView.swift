@@ -389,6 +389,25 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
 
     private var hostControls: some View {
         VStack(spacing: 10) {
+            if hasOpenSeat && coordinator.isPublicTable {
+                Button {
+                    Task { await coordinator.addWaitingBot() }
+                } label: {
+                    Label("Add bot", systemImage: "cpu")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .disabled(!coordinator.canAddWaitingBot || isStarting)
+                .accessibilityIdentifier("online.addWaitingBot")
+
+                if !coordinator.canAddWaitingBot && !isStarting {
+                    Text("Two players must be connected before you can add a bot.")
+                        .font(.caption)
+                        .foregroundStyle(theme.textSecondary)
+                        .multilineTextAlignment(.center)
+                }
+            }
+
             Button {
                 guard !isStarting else { return }
                 isStarting = true
@@ -432,16 +451,6 @@ public struct OnlineWaitingRoomView<Coordinator: OnlineGamePresenting>: View {
                 .buttonStyle(.plain)
                 .disabled(isStarting)
                 .accessibilityIdentifier(UIIdentifiers.onlineFillWithBots)
-            }
-
-            if coordinator.canAddWaitingBot {
-                Button {
-                    Task { await coordinator.addWaitingBot() }
-                } label: {
-                    Label("Add bot", systemImage: "cpu")
-                }
-                .buttonStyle(.feltPrimary)
-                .accessibilityIdentifier("online.addWaitingBot")
             }
 
             if !coordinator.canHostStart {

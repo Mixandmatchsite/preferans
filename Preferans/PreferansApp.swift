@@ -1,5 +1,6 @@
 import SwiftUI
 import PreferansEngine
+import StoreKit
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -11,6 +12,8 @@ struct PreferansApp: App {
     #endif
 
     private let animationsDisabled: Bool
+    @State private var storeReady = !AppIdentifiers.requiresStoreResolution
+    @State private var pendingInvite: URL?
 
     init() {
         // Default to Ukrainian on first launch (overridable in Settings). Has
@@ -21,6 +24,9 @@ struct PreferansApp: App {
         #if DEBUG
         if let index = args.firstIndex(of: UITestFlags.theme), index + 1 < args.count {
             UserDefaults.standard.set(AppTheme.resolve(args[index + 1]).rawValue, forKey: SettingsKeys.appTheme)
+        }
+        if args.contains("-preferansClubSandbox"), args.contains("-preferansClubSandboxDiagnostics") {
+            Task { await ClubMembership.reportSandboxStoreKit() }
         }
         #endif
         if let pinnedLanguage = TestHarness.pinnedLanguage(in: args) {
@@ -50,10 +56,14 @@ struct PreferansApp: App {
         } else if ProcessInfo.processInfo.arguments.contains("-uiTestClubReview") {
             ClubReviewPreview()
         } else {
-            RootLaunchView()
+            RootLaunchView(pendingInvite: $pendingInvite)
         }
         #else
-        RootLaunchView()
+        if storeReady {
+            RootLaunchView(pendingInvite: $pendingInvite)
+        } else {
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).feltBackground()
+        }
         #endif
     }
 
@@ -61,6 +71,28 @@ struct PreferansApp: App {
         WindowGroup {
             rootContent
                 .appAppearance()
+                .onOpenURL { pendingInvite = $0 }
+                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                    if let url = activity.webpageURL { pendingInvite = url }
+                }
+                .task {
+                    guard !storeReady else { return }
+                    let result = try? await AppTransaction.shared
+                    let environment: ClubStoreEnvironment?
+                    if case let .verified(transaction) = result,
+                       transaction.bundleID == Bundle.main.bundleIdentifier {
+                        environment = ClubStoreEnvironment(transaction.environment)
+                    } else {
+                        environment = nil
+                    }
+                    finishStoreResolution(environment)
+                }
+                .task {
+                    guard !storeReady else { return }
+                    // A missing App Store receipt must not prevent offline play.
+                    try? await Task.sleep(for: .seconds(4))
+                    finishStoreResolution(nil)
+                }
                 .environment(\.locale, Locale(identifier: AppLanguage.current.rawValue))
                 .transaction { transaction in
                     if animationsDisabled { transaction.animation = nil }
@@ -75,5 +107,11 @@ struct PreferansApp: App {
                 // had any chance to opt in.
                 #endif
         }
+    }
+
+    private func finishStoreResolution(_ environment: ClubStoreEnvironment?) {
+        guard !storeReady, !Task.isCancelled else { return }
+        AppIdentifiers.resolveStoreEnvironment(environment)
+        storeReady = true
     }
 }

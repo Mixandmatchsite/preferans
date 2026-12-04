@@ -243,6 +243,9 @@ class NativeOnlineUITests: XCTestCase {
         } while !discovered && Date() < deadline
         try require(discovered, "Native host's table must be discoverable by another account")
         try require(app.buttons["online.confirmReady"].exists)
+        let addBot = app.buttons["online.addWaitingBot"]
+        try require(addBot.waitForExistence(timeout: 3), "The host should see Add bot while waiting for the second player")
+        XCTAssertFalse(addBot.isEnabled)
         try leaveTable(in: app, expectedMessage: "Your seat will become available to another player.")
         try deleteNativeAccount(in: app)
     }

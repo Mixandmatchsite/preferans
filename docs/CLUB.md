@@ -19,12 +19,19 @@ with that account on the server; no card or billing details are stored.
 
 The isolated Worker is deployed at
 <https://preferans-club-sandbox.dmytro-gusev.workers.dev/health>.
-Verified deployment: `0568f438-642a-431e-a6fe-29163ada3dbf`. The live smoke
+Verified deployment: `0a97e890-7802-4f71-92c7-42b74c68dfc1`. The live smoke
 test verified authenticated Club status, public discovery, join, Ready, and
 adding a bot. An all-guest table without a subscriber cannot start.
 On 2026-12-01, the isolated Worker was configured with the Apple Sandbox
 verification secrets and returned `purchasesAvailable: true`. A purchase and
 restore on a physical iPhone are still required; status is not a transaction test.
+
+On 2026-12-03, Sandbox purchase verification switched to manual redirect
+handling and rejects all non-2xx Apple responses without following redirects.
+Build 40 does not need to be reinstalled. After a verification error, first
+try Restore purchases on the same game and StoreKit accounts.
+The tester reported Club active after relaunch. The explicit Restore purchases
+flow on a physical iPhone has not yet been confirmed.
 
 1. In App Store Connect verify that the subscription is available to the
    US test storefront, the product reference name, ID, localized name and
@@ -57,12 +64,72 @@ restore on a physical iPhone are still required; status is not a transaction tes
 [Apple Sandbox instructions](https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-sandbox)
 are separate from mocked Worker tests and local Xcode StoreKit tests.
 
+## Internal TestFlight checkout build
+
+Archive the Preferans Release scheme with
+`SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) PREFERANS_CLUB_TESTFLIGHT'`,
+`CODE_SIGN_ENTITLEMENTS=Preferans/PreferansClubSandboxTestFlight.entitlements`, and
+upload using `AppStore/ExportOptions-ClubSandboxTestFlight.plist`. Never use the
+public export settings for this archive. The flag selects the sandbox Worker
+and its separate credential namespace, including the table directory and invites.
+The iOS build uses the same product ID and the TestFlight StoreKit environment.
+The regular Release configuration does not set this flag.
+
+Both devices need the internal build to find the same public tables. To test
+checkout, use Settings > Join Preferans Club and sign in with Apple in the
+game. Choose an Apple storefront where the product is available. If you need
+to use a separate US Sandbox Apple Account, install the build first, then
+sign out of Media & Purchases only and sign in under Settings > Developer >
+Sandbox Apple Account. Leave the main iCloud account alone. Confirm the
+purchase prompt identifies Sandbox, then verify Club active and Restore
+purchases with the same game and StoreKit accounts.
+
+## App Store review build
+
+Use the normal App Store export, without the internal-only compile flag or
+entitlements override. The app reads StoreKit's verified AppTransaction on
+launch. Sandbox uses the same isolated Worker and credential namespace as
+build 40; production uses the owner Worker. If verification is unavailable,
+the app starts without granting access to checkout. Launch-time invites are
+retained until the environment is selected. Neither Worker accepts
+transactions from the other environment.
+
+The first Club submission requires the app version, subscription group
+version and monthly subscription version in one review draft. Build 41 is
+App Store eligible; build 40 is deliberately Internal Only. App Store Connect
+required UPFRONT prices for all 175 territories even with availability set to
+USA only. `AppStore/fill-club-pricing.mjs` fills missing draft prices from
+Apple's equalizations without modifying the USA anchor or sale territories.
+Do not use it to change an approved listing or broaden availability.
+
 ## Production rollout
 
-Leave `CLUB_ENABLED=false` until real Sandbox purchase and restore pass,
-the subscription is saleable where the app offers Club, disclosures match
-the build, and compatible clients with the paywall can be rolled out. The
-TestFlight UI build uses the live room server and does not enable checkout.
+The owner's `preferans-room-worker` uses `wrangler.owner.toml`, an independent
+ClubLedger namespace, and `CLUB_STORE_ENVIRONMENT=Production`. Do not reuse
+the Sandbox ledger or route Sandbox entitlements into production. Add the
+production account's In-App Purchase credentials as Worker secrets:
+`CLUB_APPLE_ISSUER_ID`, `CLUB_APPLE_KEY_ID`, and `CLUB_APPLE_PRIVATE_KEY`.
+The last value is the original In-App Purchase `.p8` contents; never use an
+App Store Connect upload key or put any private key in the app, Git or chat.
+Apple collects payment and remits proceeds to the bank account configured in
+App Store Connect under the Paid Apps Agreement. The Worker does not receive money.
+
+Deploy with `CLUB_ENABLED=false` and `CLUB_ENFORCE_QUOTA=false` initially.
+The first flag gates checkout/status; the second gates charging free starts.
+Checkout can be enabled without enforcing a quota. Only enable checkout after
+Sandbox purchase and restore pass, the release app supports Apple Sandbox review
+without using production entitlements, and disclosures and storefronts match.
+Leave the quota off until all supported players have an available purchase path
+and compatible clients, and an end-to-end subscription test passes. On rollback,
+disable quota first so existing players can still start tables.
+
+On 2026-12-03, the owner Worker deployed version
+`31c876dd-2fb2-45f5-ba81-33456676df39` with both flags off and no production
+In-App Purchase secrets. Public discovery, three- and four-seat private deals,
+and reconnect passed. The engine container and Sandbox deployment were not
+changed.
+
+Regular TestFlight UI builds use the live room server and do not enable checkout.
 The first subscription and its group must be included with a new app version
 in the same App Review submission. On 2026-12-01, the draft contained only
 the group, and App Store Connect flagged both the new app version and the

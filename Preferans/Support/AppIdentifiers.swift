@@ -1,39 +1,80 @@
 import Foundation
 import PreferansEngine
+import os
 
 public enum AppIdentifiers {
+    private struct StoreResolution {
+        var isResolved = false
+        var environment: ClubStoreEnvironment?
+    }
+
+    private static let storeResolution = OSAllocatedUnfairLock(initialState: StoreResolution())
+
     /// Add this ID in a .gamekit bundle / App Store Connect if you use Game Center Activities.
     public static let gameCenterActivityID = "com.mixandmatch.preferans.activity.table"
 
-    public static let roomWorkerBaseURL = localTestRoomWorkerURL
-        ?? clubSandboxWorkerURL
-        ?? URL(string: "https://preferans-room-worker.dmytro-gusev.workers.dev")!
-    public static let inviteBaseURL = localTestRoomWorkerURL
-        ?? clubSandboxWorkerURL
-        ?? URL(string: "https://guruofcards.com/apps/preferans")!
+    #if PREFERANS_CLUB_TESTFLIGHT
+    public static let roomWorkerBaseURL = clubSandboxEndpoint
+    public static let inviteBaseURL = clubSandboxEndpoint
+    #else
+    public static var roomWorkerBaseURL: URL {
+        localTestRoomWorkerURL ?? clubSandboxWorkerURL
+            ?? URL(string: "https://preferans-room-worker.dmytro-gusev.workers.dev")!
+    }
+    public static var inviteBaseURL: URL {
+        localTestRoomWorkerURL ?? clubSandboxWorkerURL
+            ?? URL(string: "https://guruofcards.com/apps/preferans")!
+    }
+    #endif
+
+    private static let clubSandboxEndpoint = URL(string: "https://preferans-club-sandbox.dmytro-gusev.workers.dev")!
 
     private static var localTestRoomWorkerURL: URL? {
-        #if DEBUG
+        #if DEBUG && !PREFERANS_CLUB_TESTFLIGHT
         TestHarness.localRoomWorkerURL()
         #else
         nil
         #endif
     }
 
-    private static var clubSandboxWorkerURL: URL? {
-        #if DEBUG
-        guard ProcessInfo.processInfo.arguments.contains("-preferansClubSandbox") else { return nil }
-        return URL(string: "https://preferans-club-sandbox.dmytro-gusev.workers.dev")
+    static var requiresStoreResolution: Bool {
+        #if DEBUG || PREFERANS_CLUB_TESTFLIGHT
+        false
         #else
-        nil
+        !storeResolution.withLock { $0.isResolved }
         #endif
     }
 
-    /// A local worker must never receive a production identity or replace its
+    // Choose once before instantiating the lobby and its account stores.
+    static func resolveStoreEnvironment(_ environment: ClubStoreEnvironment?) {
+        storeResolution.withLock {
+            guard !$0.isResolved else { return }
+            $0 = StoreResolution(isResolved: true, environment: environment)
+        }
+    }
+
+    static var clubStoreEnvironment: ClubStoreEnvironment? {
+        #if PREFERANS_CLUB_TESTFLIGHT
+        .sandbox
+        #elseif DEBUG
+        localTestRoomWorkerURL == nil && ProcessInfo.processInfo.arguments.contains("-preferansClubSandbox")
+            ? .sandbox : .production
+        #else
+        storeResolution.withLock { $0.environment }
+        #endif
+    }
+
+    static var usesClubSandbox: Bool { clubStoreEnvironment == .sandbox }
+
+    private static var clubSandboxWorkerURL: URL? {
+        usesClubSandbox ? clubSandboxEndpoint : nil
+    }
+
+    /// A test worker must never receive a production identity or replace its
     /// saved credentials. Relaunches retain the isolated QA identity so the
     /// native resume and account-deletion paths can be exercised.
     static var onlineStorageSuffix: String {
-        if clubSandboxWorkerURL != nil && localTestRoomWorkerURL == nil { return ".club-sandbox-v1" }
+        if usesClubSandbox { return ".club-sandbox-v1" }
         // Never send the old server's bearer/seat credentials to the new backend.
         // Preserve legacy storage so this update does not erase old account data.
         guard let url = localTestRoomWorkerURL else { return ".owner-v1" }

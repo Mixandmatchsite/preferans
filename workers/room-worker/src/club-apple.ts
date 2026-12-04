@@ -52,10 +52,12 @@ export async function checkAppleClub(
     throw new AccountStateError('invalid_store_environment', 'This purchase belongs to another store environment.', 403);
   }
   const host = entitlement.environment === 'Sandbox' ? 'https://api.storekit-sandbox.apple.com' : 'https://api.storekit.apple.com';
+  const authorization = `Bearer ${await appleAuthorization(config, now)}`;
+  // Never send the Apple bearer token to a redirect target.
   const response = await fetcher(`${host}/inApps/v1/subscriptions/${entitlement.originalTransactionID}`, {
-    headers: { authorization: `Bearer ${await appleAuthorization(config, now)}` }, signal: AbortSignal.timeout(8_000), redirect: 'error'
-  });
-  if (!response.ok) throw new AccountStateError('apple_billing_unavailable', 'Apple could not verify the subscription. Try restoring purchases again.', 503);
+    headers: { authorization }, signal: AbortSignal.timeout(8_000), redirect: 'manual'
+  }).catch(() => undefined);
+  if (!response?.ok) throw new AccountStateError('apple_billing_unavailable', 'Apple could not verify the subscription. Try restoring purchases again.', 503);
   const body = await response.json() as { data?: Array<{ lastTransactions?: Array<{ status?: number; signedTransactionInfo?: string; signedRenewalInfo?: string }> }> };
   const token = await appAccountToken(accountID);
   let matched = false;

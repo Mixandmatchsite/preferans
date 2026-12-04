@@ -25,7 +25,8 @@ async function fixture(run: (roomStub: DurableObjectStub, ledgerStub: DurableObj
   await runInDurableObject(roomStub, async (instance: any, state) => {
     await state.storage.put('room', initial());
     const namespace = instance.env.CLUB;
-    instance.env = { ...instance.env, CLUB_ENABLED: 'true', CLUB: { idFromName: () => namespace.idFromString(ledgerID), get: (id: DurableObjectId) => namespace.get(id) } };
+    instance.env = { ...instance.env, CLUB_ENABLED: 'true', CLUB_ENFORCE_QUOTA: 'true',
+      CLUB: { idFromName: () => namespace.idFromString(ledgerID), get: (id: DurableObjectId) => namespace.get(id) } };
     instance.engine = () => ({ fetch: async (_path: string, body: any) => Response.json(engineResponse(body.baseSequence + 1)) });
   });
   await runInDurableObject(ledgerStub, async (instance: any) => {
@@ -52,6 +53,25 @@ test('first durable deal charges once; later actions and duplicate receipts do n
     await runInDurableObject(ledgerStub, async (_instance, state) => {
       for (const peer of peers) expect(await state.storage.get(`usage:${monthKey()}:${peer.accountID}`)).toBe(1);
       expect((await state.storage.get<any>(`admission:${tableID}`)).status).toBe('committed');
+    });
+  });
+});
+test('checkout can be enabled without enforcing a quota or recording table usage', async () => {
+  await fixture(async (roomStub, ledgerStub) => {
+    const usageKey = `usage:${monthKey()}:apple:east`;
+    await runInDurableObject(ledgerStub, async (_instance, state) => { await state.storage.put(usageKey, 5); });
+    await runInDurableObject(roomStub, async (instance: any, state) => {
+      instance.env = { ...instance.env, CLUB_ENFORCE_QUOTA: 'false' };
+      const room = await state.storage.get<RoomState>('room');
+      await instance.relayWireMessage(room, room!.peers[0], { message: { clientAction: { _0: command() } } });
+      const started = await state.storage.get<RoomState>('room');
+      expect(started?.status).toBe('playing');
+      expect(started?.clubAdmissionID).toBeUndefined();
+    });
+    await runInDurableObject(ledgerStub, async (_instance, state) => {
+      expect(await state.storage.get(usageKey)).toBe(5);
+      expect(await state.storage.get(`admission:${tableID}`)).toBeUndefined();
+      expect(await state.storage.get(`usage:${monthKey()}:apple:north`)).toBeUndefined();
     });
   });
 });

@@ -9,6 +9,7 @@ preview_urls = false
 [vars]
 APPLE_CLIENT_ID = "com.mixandmatch.preferans"
 CLUB_ENABLED = "false"
+CLUB_ENFORCE_QUOTA = "false"
 CLUB_STORE_ENVIRONMENT = "Production"
 
 [[durable_objects.bindings]]

@@ -2,6 +2,7 @@ import SwiftUI
 import PreferansEngine
 
 struct RootLaunchView: View {
+    @Binding var pendingInvite: URL?
     @AppStorage(SettingsKeys.firstLaunchOnboardingCompleted) private var onboardingCompleted = false
     @State private var completedThisLaunch = false
     @State private var startInClub = false
@@ -20,9 +21,10 @@ struct RootLaunchView: View {
                 LobbyView(viewModel: lobbyModel, startInClub: startInClub)
             }
         }
-        .onOpenURL(perform: openInvite)
-        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-            if let url = activity.webpageURL { openInvite(url) }
+        .onChange(of: pendingInvite, initial: true) { _, url in
+            guard let url else { return }
+            pendingInvite = nil
+            openInvite(url)
         }
     }
 
@@ -162,7 +164,7 @@ private struct OnboardingSlide: Equatable {
         ),
         .init(
             title: "Preferans Club",
-            subtitle: "Offline play with bots is free. Online: five free pulkas each month, then $4.99 per month in the U.S. One Club member covers the whole table.",
+            subtitle: "Play offline with bots for free and get five free online pulkas a month. Club unlocks unlimited online play for the whole table. See your local price when subscriptions are available.",
             illustration: .club
         )
     ]

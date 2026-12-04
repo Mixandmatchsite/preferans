@@ -9,6 +9,7 @@ preview_urls = false
 [vars]
 APPLE_CLIENT_ID = "com.mixandmatch.preferans"
 CLUB_ENABLED = "true"
+CLUB_ENFORCE_QUOTA = "true"
 CLUB_STORE_ENVIRONMENT = "Sandbox"
 # Keep this one-instance application on a single Durable Object.
 ENGINE_INSTANCE_NAME = "instance-1"

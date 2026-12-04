@@ -29,13 +29,19 @@ struct ClubAccessCard: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 hero
+                if AppIdentifiers.usesClubSandbox {
+                    Label(ClubCopy.sandboxNotice, systemImage: "testtube.2")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(theme.accentStrong)
+                        .accessibilityIdentifier("club.sandbox")
+                }
                 if showsTableRequirement {
                     Label(ClubCopy.text(.tableNeedsAccess), systemImage: "info.circle")
                         .font(.subheadline)
                         .foregroundStyle(theme.accentStrong)
                 }
                 benefits
-                if let status = club.status, status.enabled,
+                if let status = club.status, status.enabled, status.quotaEnforced != false,
                    status.requiresAppleSignIn == false, let remaining = status.freeRemaining, let limit = status.freeLimit {
                     LabeledContent(ClubCopy.text(.remaining), value: "\(remaining) / \(limit)")
                         .font(.subheadline)
@@ -130,7 +136,8 @@ struct ClubAccessCard: View {
                 Text(verbatim: error).foregroundStyle(theme.error)
             }
             if let notice = club.notice, sessionToken != nil { Text(verbatim: notice) }
-            if club.status?.enabled == true, club.status?.requiresAppleSignIn == false {
+            if sessionToken != nil, AppIdentifiers.clubStoreEnvironment != nil, club.status?.enabled == true,
+               club.status?.requiresAppleSignIn == false, club.status?.purchasesAvailable == true {
                 Button(ClubCopy.text(.restore)) { Task { await club.restore() } }
                     .disabled(club.isBusy || club.isLoading)
                     .accessibilityIdentifier("club.restore")
@@ -170,8 +177,11 @@ struct ClubAccessCard: View {
             } else {
                 Text(ClubCopy.text(.signIn))
             }
+        } else if club.status?.enabled == false {
+            Text(ClubCopy.text(.notLaunched))
+                .accessibilityIdentifier("club.unavailable")
         } else if purchasableProduct == nil {
-            Text(ClubCopy.text(club.status?.enabled == true ? .checkoutUnavailable : .unavailable))
+            Text(ClubCopy.text(club.status?.enabled == true ? .checkoutUnavailable : .accessCheckFailed))
                 .accessibilityIdentifier("club.unavailable")
             Button(ClubCopy.text(.refresh)) { Task { await club.connect(sessionToken: sessionToken) } }
                 .disabled(club.isLoading || club.isBusy)
@@ -182,7 +192,9 @@ struct ClubAccessCard: View {
     private var legalLinks: some View {
         Link(ClubCopy.text(.terms), destination: URL(string: "https://guruofcards.com/apps/preferans/terms/")!)
         Link(ClubCopy.text(.privacy), destination: URL(string: "https://guruofcards.com/apps/preferans/privacy/")!)
-        Link(ClubCopy.text(.manage), destination: URL(string: "https://apps.apple.com/account/subscriptions")!)
+        if !AppIdentifiers.usesClubSandbox {
+            Link(ClubCopy.text(.manage), destination: URL(string: "https://apps.apple.com/account/subscriptions")!)
+        }
     }
 
     private func purchaseFooter(_ product: Product) -> some View {

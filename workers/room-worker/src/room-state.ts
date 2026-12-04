@@ -94,6 +94,7 @@ export interface RoomState {
   retryCount?: number;
   engineVersion?: string;
   botPending?: boolean;
+  settlementBotDueAt?: number;
   libraryDirty?: boolean;
   schemaVersion: number;
   roomCode: string;

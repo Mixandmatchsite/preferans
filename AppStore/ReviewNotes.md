@@ -1,21 +1,25 @@
-# App Review Notes Draft
+Preferans 1.0.4 (41)
 
-## Demo Summary
+CLUB PURCHASE AND RESTORE
 
-Preferans is a card game for 3 to 4 players. The submitted build supports local game setup and a simplified hand flow based on Preferans.
+1. Use a US Apple Sandbox storefront (Club is currently available only in the United States).
+2. Open Settings (gear icon) > Join Preferans Club, or select the Club button on the last onboarding page.
+3. Use Sign in with Apple in the app. A guest can play at a subscriber's table, but cannot own a subscription.
+4. Tap Subscribe and complete the Apple Sandbox sheet. No real charge occurs. The Club screen should show that Club is active.
+5. To verify restoration, open the same screen with the same Preferans account and Apple purchase account, and tap Restore purchases.
 
-## Reviewer Instructions
+The app reads the verified App Store transaction at launch. Sandbox accounts, seats, and purchase entitlements are stored on a separate server. No entitlement from Sandbox is accepted in production. No reviewer-specific credentials or hidden settings are required. The exact product is com.mixandmatch.preferans.club.monthly, a one-month auto-renewable subscription.
 
-1. Launch the app.
-2. Choose Online mode.
-3. Enter any display name in the You section. Sign in with Apple is optional.
-4. Tap Create invite link to create an online room, or paste an invite code/link and tap Join.
-5. To verify account deletion, open Settings from the gear button, then use Account → Delete online account and confirm. The authenticated server account and game library are deleted before the device clears its saved session.
-6. For local gameplay, choose Local mode, tap Start Hand, bid or pass, take the talon when prompted, and play cards from the hand to complete tricks.
+MULTIPLAYER AND OFFLINE PLAY
 
-## Notes
+Play online > enter a display name > Continue as Guest or Sign in with Apple. Open a public or invitation-only table. A second connected player can find the public table or join by invite. The host can add bots to open seats once two people are connected. In a public table, each human confirms Ready. One seated Club subscriber covers the table. Offline play with bots needs neither an account nor a purchase.
 
-- This source does not track users for advertising and does not request App Tracking Transparency permission.
-- This draft describes the main source, which has no advertising, analytics, attribution, crash reporting, or data broker SDKs. Use the exact release branch notes when submitting a different binary.
-- Online room identity is used only for multiplayer room participation.
-- Authenticated account deletion is available in-app from Settings → Account → Delete online account.
+PRIVACY
+
+This build does not use advertising, Firebase Analytics, App Tracking Transparency or advertising identifiers. Account, gameplay, operational diagnostics and purchase verification data support app functionality, not tracking. The signed archive has no NSUserTrackingUsageDescription key. Preferans does not receive card or bank details from Apple. In Settings > Account > Delete online account, confirm to delete the online account. Deleting the game account does not cancel an Apple subscription.
+
+Privacy: https://guruofcards.com/apps/preferans/privacy/
+Terms: https://guruofcards.com/apps/preferans/terms/
+Support: https://guruofcards.com/apps/preferans/support/
+
+Interface: English, Russian and Ukrainian. No real-money betting or prizes.

@@ -2,6 +2,37 @@
 
 This file records App Store/TestFlight build provenance and review-facing changes.
 
+## 1.0.4 (41) - App Store-eligible Club release
+
+- Date: 2026-12-04. Signed and uploaded with Xcode 27.1. Build ID:
+  `fd759536-cbc5-492f-9043-64bba77609f0`; `VALID`, `APP_STORE_ELIGIBLE`.
+- Includes the build 40 polish and server-side fixes. The verified StoreKit
+  app transaction selects production or the isolated Club Sandbox, without
+  switching live account credentials. A missing verification never enables
+  checkout and does not prevent offline play.
+- Localized onboarding, first-launch invites and the StoreKit test paywall
+  passed three simulator tests. A physical-device restore in build 41 is
+  not claimed. The build 40 Sandbox purchase was reported active after relaunch.
+- Club pricing: 175 Apple-equivalent UPFRONT prices with the existing USA
+  $4.99 anchor, no change to USA-only availability. Privacy Policy and Terms
+  for English, Russian and Ukrainian published; website source `8bc3935`.
+- Manual release. Production checkout and quota remain disabled until launch
+  readiness is confirmed. See [Club rollout](../docs/CLUB.md).
+
+## 1.0.4 (40) - Club Sandbox Internal TestFlight
+
+- Date: 2026-12-03. Source base: `e0a9c08` (build 39), with the localized
+  Club and waiting-room changes and internal Sandbox configuration.
+- Uses the isolated Club Worker for accounts, public tables, invites and
+  StoreKit purchase verification. The host can see the Add bot button while
+  waiting; it activates once a second player connects.
+- Signed and uploaded with Xcode 27.1. Build ID:
+  `b6e171dc-d7a1-4452-a584-4112e7a84064`; `VALID`, `INTERNAL_ONLY`, and
+  available in the manual Club Sandbox Internal QA group.
+- Verified that two connected, Ready test players could fill both empty seats
+  at a four-player table. A purchase and restore on an iPhone are pending.
+- No production deployment, external beta review or public App Review submission.
+
 ## 1.0.4 (39) - Internal TestFlight
 
 - Date: 2026-12-01.

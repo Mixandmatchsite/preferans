@@ -1,6 +1,6 @@
 import { commandIdentity, MutationQueue, type StoredCommand, type CommandReceipt } from "./command-contract";
 import { publicConfiguration, publicTableEntry, setPlayerReady } from "./public-tables";
-import { clubEnabled, clubRequest, type ClubEnv } from "./club-ledger";
+import { clubEnabled, clubEnforcesQuota, clubRequest, type ClubEnv } from "./club-ledger";
 export { ClubLedger } from "./club-ledger";
 export { PublicTableDirectory } from "./public-directory";
 import {
@@ -706,7 +706,7 @@ export class PreferansTable {
           validateStartDealAuthority(room, sender, new Set(this.activePlayerIDs()));
         }
         const transitioned = await applyAuthoritativeCommand(room, sender, command, this.engine());
-        if (room.status === "lobby" && transitioned.status === "playing" && clubEnabled(this.env)) {
+        if (room.status === "lobby" && transitioned.status === "playing" && clubEnforcesQuota(this.env)) {
           await clubRequest(this.env, "/admit", {
             tableID: room.authoritativeTableID, roomCode: room.roomCode,
             accountIDs: humanPeers(room).map(peer => peer.accountID)
@@ -814,7 +814,9 @@ export class PreferansTable {
       // The next alarm is installed before any external work. Crashes and exhausted
       // automatic alarm retries therefore cannot strand the durable outbox.
       if (room.libraryDirty || room.botPending || room.directoryDirty || room.libraryRemovalAccountIDs?.length || room.visibility === "public") await this.ctx.storage.setAlarm(Date.now() + 5_000);
-      if (room.botPending && room.status === "playing" && room.authoritativeState) {
+      // Presence and directory alarms can wake the room before the bot is due.
+      if (room.botPending && room.status === "playing" && room.authoritativeState
+          && (room.settlementBotDueAt ?? 0) <= Date.now()) {
         try {
           const response = await callEngine(this.engine(), "/v1/bots", { state: room.authoritativeState });
           if (response.sequence !== (room.authoritativeSequence ?? 0) + 1) {
@@ -884,7 +886,8 @@ export class PreferansTable {
         }
       }
       if (outboxPending) {
-        const delay = room.retryCount ? Math.min(60_000, 1_000 * 2 ** room.retryCount) : (room.botPending ? BOT_MOVE_DELAY_MS : 5_000);
+        const delay = room.retryCount ? Math.min(60_000, 1_000 * 2 ** room.retryCount)
+          : room.botPending ? Math.max(BOT_MOVE_DELAY_MS, (room.settlementBotDueAt ?? 0) - Date.now()) : 5_000;
         await this.ctx.storage.setAlarm(Date.now() + delay);
       } else if (room.visibility === "public" && publicTableEntry(room, new Set(this.activePlayerIDs()))) {
         await this.ctx.storage.setAlarm(Date.now() + 30_000);

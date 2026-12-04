@@ -5,9 +5,13 @@ import { appAccountToken, CLUB_PRODUCT_ID, FREE_PULKAS, monthKey, nextMonth, pla
 export interface ClubEnv extends ClubAppleConfig {
   CLUB?: DurableObjectNamespace;
   CLUB_ENABLED?: string;
+  CLUB_ENFORCE_QUOTA?: string;
   ROOMS: DurableObjectNamespace;
 }
 export function clubEnabled(env: ClubEnv): boolean { return env.CLUB_ENABLED === 'true'; }
+export function clubEnforcesQuota(env: ClubEnv): boolean {
+  return clubEnabled(env) && env.CLUB_ENFORCE_QUOTA === 'true';
+}
 export async function clubRequest(env: ClubEnv, path: string, body: unknown): Promise<unknown> {
   if (!env.CLUB) throw new AccountStateError('club_unavailable', 'Online access verification is temporarily unavailable.', 503);
   const response = await env.CLUB.get(env.CLUB.idFromName('club-v1')).fetch(`https://club${path}`, {
@@ -51,7 +55,7 @@ export class ClubLedger {
           } else { entitlement = await this.subscription(accountID); }
           const now = new Date();
           const used = await this.ctx.storage.get<number>(`usage:${monthKey(now)}:${accountID}`) ?? 0;
-          return Response.json({ enabled: true, productID: CLUB_PRODUCT_ID,
+          return Response.json({ enabled: true, productID: CLUB_PRODUCT_ID, quotaEnforced: clubEnforcesQuota(this.env),
             purchasesAvailable: Boolean(this.env.CLUB_APPLE_ISSUER_ID && this.env.CLUB_APPLE_KEY_ID && this.env.CLUB_APPLE_PRIVATE_KEY),
             appAccountToken: await appAccountToken(accountID), isSubscribed: entitlement.active,
             expiresAt: entitlement.expiresAt ?? null, freeLimit: FREE_PULKAS,

@@ -11,14 +11,14 @@ final class OnboardingLocalizationUITests: XCTestCase {
     func testRussianIntroductionThroughTheLobby() {
         checkIntroduction(language: "ru", titles: [
             "Классический преферанс — удобно и понятно", "Сыграйте полную раздачу",
-            "Приглашайте друзей по коду комнаты", "Следите за пулей", "Preferans Club"
+            "Приглашайте друзей по коду комнаты", "Следите за пулей", "Клуб «Преферанс»"
         ])
     }
 
     func testUkrainianIntroductionThroughTheLobby() {
         checkIntroduction(language: "uk", titles: [
             "Класичний преферанс — зручно та зрозуміло", "Зіграйте повну роздачу",
-            "Запрошуйте друзів за кодом кімнати", "Стежте за кулею", "Preferans Club"
+            "Запрошуйте друзів за кодом кімнати", "Стежте за кулею", "Клуб «Преферанс»"
         ])
     }
 
@@ -64,7 +64,9 @@ final class OnboardingLocalizationUITests: XCTestCase {
             XCTAssertTrue(description.exists)
             XCTAssertFalse(description.label.isEmpty)
             if index == titles.count - 1 {
-                XCTAssertTrue(description.label.contains("$4.99"))
+                XCTAssertFalse(description.label.contains("США"))
+                XCTAssertFalse(description.label.contains("$"))
+                XCTAssertTrue(description.label.contains(language == "uk" ? "п’ять безкоштовних пуль" : "пять бесплатных пуль"))
                 XCTAssertTrue(app.buttons["onboarding.exploreClub"].exists)
             }
             recorder.capture(name: "onboarding-\(language)-page-\(index + 1)", force: true)

@@ -110,6 +110,36 @@ test("bot alarm commits one revision and retains continuation", async () => {
   });
 });
 
+test("settlement remains visible through early alarms and never auto-answers for a human", async () => {
+  await runInDurableObject(stub(), async (instance: any, state) => {
+    const proposed = response(1, true);
+    proposed.projections = proposed.projections.map(p => ({ ...p, projection: { status: { settling: {} } } }));
+    const started = Date.now();
+    const waiting = adoptingEngineResponse(initial(), proposed, new Date(started).toISOString());
+    expect(waiting.settlementBotDueAt).toBe(started + 2_000);
+    expect(adoptingEngineResponse(waiting, proposed).settlementBotDueAt).toBe(waiting.settlementBotDueAt);
+    await state.storage.put("room", waiting);
+    let calls = 0;
+    instance.engine = () => ({ fetch: async () => { calls++; return Response.json(response(2)); } });
+    instance.upsertLibraryEntry = async () => {};
+    await instance.alarm();
+    expect(calls).toBe(0);
+    expect(await state.storage.getAlarm()).toBeGreaterThanOrEqual(waiting.settlementBotDueAt!);
+
+    await state.storage.put("room", { ...waiting, settlementBotDueAt: Date.now() - 1 });
+    await instance.alarm();
+    expect(calls).toBe(1);
+    expect((await state.storage.get<RoomState>("room"))?.settlementBotDueAt).toBeUndefined();
+
+    const human = adoptingEngineResponse(initial(), { ...proposed, botPending: false });
+    expect(human.settlementBotDueAt).toBeUndefined();
+    await state.storage.put("room", human);
+    await instance.alarm();
+    expect(calls).toBe(1);
+    await state.storage.deleteAlarm();
+  });
+});
+
 test("lost delivery after commit remains accepted when the table has finished", async () => {
   await runInDurableObject(stub(), async (instance: any, state) => {
     const room = initial(); await state.storage.put("room", room);

@@ -19,6 +19,7 @@ export interface AuthoritativeProjectionEnvelope {
 }
 
 export const ENGINE_VERSION = "preferans-1";
+const SETTLEMENT_BOT_DELAY_MS = 2_000;
 
 export interface AuthoritativeGameResponse {
   engineVersion: string;
@@ -151,10 +152,18 @@ export function adoptingEngineResponse(
   }
   const status = response.status;
   const phase = typeof response.phase === "string" ? response.phase : undefined;
+  const waitingForSettlementBot = status === "playing" && response.botPending
+    && response.projections.some(({ projection }) =>
+      isRecord(projection) && isRecord(projection.status) && "settling" in projection.status);
+  const settlementBotDueAt = waitingForSettlementBot
+    ? (response.sequence === room.authoritativeSequence ? room.settlementBotDueAt : undefined)
+      ?? Date.parse(now) + SETTLEMENT_BOT_DELAY_MS
+    : undefined;
   return {
     ...room,
     engineVersion: response.engineVersion,
     botPending: response.botPending,
+    settlementBotDueAt,
     authoritativeState: status === "finished" ? undefined : response.state,
     authoritativeSequence: response.sequence,
     authoritativeTableID: tableID,

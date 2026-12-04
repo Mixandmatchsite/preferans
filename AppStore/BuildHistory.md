@@ -16,6 +16,11 @@ This file records App Store/TestFlight build provenance and review-facing change
 - Club pricing: 175 Apple-equivalent UPFRONT prices with the existing USA
   $4.99 anchor, no change to USA-only availability. Privacy Policy and Terms
   for English, Russian and Ukrainian published; website source `8bc3935`.
+- App Privacy: Other Diagnostic Data is not used to track. Purchase History
+  is linked to the account, used for App Functionality, and not used to track.
+- Submitted build 41, the Club group and Club Monthly together on 2026-12-04.
+  Submission `b9561550-184c-4fc1-a995-999dd4498121`: all three items verified
+  `WAITING_FOR_REVIEW`. No public release.
 - Manual release. Production checkout and quota remain disabled until launch
   readiness is confirmed. See [Club rollout](../docs/CLUB.md).
 

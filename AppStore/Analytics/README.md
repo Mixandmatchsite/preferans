@@ -129,6 +129,18 @@ DebugView shows explicitly enabled debug devices. Normal reports can take
 24-48 hours to populate; new definitions do not reconstruct historical custom
 dimensions. GA4/Firebase has no events from older SDK-free installed builds.
 
+## Internal TestFlight 45 verification (8 December 2026)
+
+Apple processed 1.0.5 (45) as internal-only, assigned to Club Sandbox Internal QA.
+The signed archive passed the product-analytics package audit. No App Review submission.
+The following are GA4 DebugView receipts from a consenting Debug simulator run of the
+same app source against a local room service, not events from a TestFlight installation:
+
+| UTC | Event | Parameters inspected in property 561600345 |
+| --- | --- | --- |
+| 18:13:01 | online_room_flow | operation=create, outcome=succeeded, app_environment=qa |
+| 18:13:15 | match_complete | game_mode=online, deals_played=1, app_environment=qa |
+
 ## Verification on 3 November 2026
 
 - Ten AppAnalytics unit tests passed (consent, withdrawal, bounded fields,

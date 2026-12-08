@@ -177,6 +177,7 @@ public struct LobbyView: View {
                 needsInitialClubRoute = false
                 activeSheet = .club
             }
+            AppAnalytics.shared.track(.screen(.lobby))
             runOnlineHarnessIfNeeded()
         }
     }

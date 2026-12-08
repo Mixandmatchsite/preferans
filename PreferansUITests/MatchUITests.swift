@@ -171,11 +171,20 @@ final class MatchUITests: XCTestCase {
             UITestFlags.totusPolicy, "asTenTrickGame:true",
             UITestFlags.theme, "nordic",
         ]
+        let liveQA = ProcessInfo.processInfo.environment["PREFERANS_VERIFY_FIREBASE_LIVE"] == "1"
+        if liveQA {
+            app.launchArguments += ["-analyticsLiveVerification", "-FIRDebugEnabled", "-settings.analyticsConsent.v1", "unknown"]
+        }
         if accessibilityText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName",
                                     "UICTContentSizeCategoryAccessibilityXXXL"]
         }
         app.launch()
+        if liveQA {
+            let allow = app.buttons["analytics.allow"]
+            XCTAssertTrue(allow.waitForExistence(timeout: 4))
+            allow.tap()
+        }
         let robot = MatchUIRobot(app: app)
         let recorder = MatchScreenshotRecorder(testCase: self, app: app)
         robot.startLocalTable()

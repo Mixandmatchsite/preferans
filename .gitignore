@@ -30,6 +30,7 @@ AppStore/Screenshots/raw/
 bin/.screens/
 
 # Secrets
+/Preferans/Resources/GoogleService-Info.plist
 *.p8
 *.mobileprovision
 *.cer

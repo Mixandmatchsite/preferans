@@ -6,6 +6,7 @@ struct RootLaunchView: View {
     @Binding var pendingInvite: URL?
     @State private var openedInvite = false
     @StateObject private var lobbyModel = LobbyViewModel()
+    @ObservedObject private var analytics = AppAnalytics.shared
 
     var body: some View {
         FirstLaunchGate(
@@ -17,7 +18,11 @@ struct RootLaunchView: View {
         } main: { outcome in
             // "Explore Club" opens the lobby on the Club sheet, unless an
             // invite link has since taken over.
-            LobbyView(viewModel: lobbyModel, startInClub: outcome == .secondary && !openedInvite)
+            if analytics.shouldAsk {
+                AnalyticsConsentView { analytics.setAllowed($0) }
+            } else {
+                LobbyView(viewModel: lobbyModel, startInClub: outcome == .secondary && !openedInvite)
+            }
         }
         .onChange(of: pendingInvite, initial: true) { _, url in
             guard let url else { return }

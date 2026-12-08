@@ -10,6 +10,7 @@ import UIKit
 /// screen only collects things that persist across launches.
 public struct SettingsScreen: View {
     @Environment(\.tableTheme) private var theme
+    @ObservedObject private var analytics = AppAnalytics.shared
     @AppStorage(SettingsKeys.revealAllHands) private var revealAllHands = false
     @AppStorage(SettingsKeys.cardSuitDisplayOrder) private var cardSuitDisplayOrderRaw: String = CardSuitDisplayOrder.default.rawValue
 
@@ -59,6 +60,13 @@ public struct SettingsScreen: View {
         } account: {
             accountSection
         } legal: {
+            FeltFormSection(header: Text("Usage analytics"), footer: Text("analytics.settings.explanation")) {
+                Toggle("Share usage analytics", isOn: Binding(
+                    get: { analytics.choice == .allowed }, set: { analytics.setAllowed($0) }
+                )).accessibilityIdentifier("settings.analytics")
+                Text(analytics.isOperational ? "analytics.status.active" : "analytics.status.off")
+                    .accessibilityIdentifier("settings.analyticsStatus")
+            }
             FeltFormSection(header: Text("Privacy")) {
                 LegalLinksView([
                     LegalLink(title: Text("Privacy Policy"), url: URL(string: "https://guruofcards.com/apps/preferans/privacy/")!),
@@ -116,7 +124,12 @@ public struct SettingsScreen: View {
                 failureDismiss: Text("OK")
             ),
             status: { Text(verbatim: Self.accountStatusText()) },
-            onDelete: onDeleteOnlineAccount,
+            onDelete: onDeleteOnlineAccount.map { deletion in
+                { @MainActor in
+                    try await deletion()
+                    analytics.setAllowed(false)
+                }
+            },
             accessibilityID: UIIdentifiers.onlineDeleteAccount
         )
     }

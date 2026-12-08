@@ -103,7 +103,8 @@ class NativeOnlineUITests: XCTestCase {
                 ["playerID": ["rawValue": "south"], "kind": "open"]
             ],
             "rules": try jsonObject(PreferansRules.sochi),
-            "match": try jsonObject(MatchSettings(poolTarget: 6))
+            "match": try jsonObject(self is AnalyticsLoopbackOnlineUITests
+                ? MatchSettings(poolTarget: 2, poolClosure: .tableTotal) : MatchSettings(poolTarget: 6))
         ], token: hostToken)
         let hostSocket = try await connect(created)
         let code = try XCTUnwrap(created["roomCode"] as? String)
@@ -123,6 +124,31 @@ class NativeOnlineUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts[UIIdentifiers.onlineRoomCode].value as? String, code)
         try require(app.descendants(matching: .any)[UIIdentifiers.onlineWaitingForHost].exists)
         capture(app, "native-guest-joined")
+
+        if self is AnalyticsLoopbackOnlineUITests {
+            try await send(.startDeal(dealer: nil, deck: nil), actor: "north", room: created,
+                           sequence: 0, socket: hostSocket)
+            let robot = MatchUIRobot(app: app)
+            robot.waitForPhase("Bidding")
+            let contract = GameContract(6, .suit(.spades))
+            robot.bid(.bid(.game(contract)))
+            try await waitForProjection(sequence: 2, socket: peerSocket)
+            try await send(.bid(player: PlayerID("south"), call: .pass), actor: "south",
+                           room: peerRoom, sequence: 2, socket: peerSocket)
+            try await send(.bid(player: PlayerID("north"), call: .pass), actor: "north",
+                           room: created, sequence: 3, socket: hostSocket)
+            robot.takeTalon()
+            try require(robot.discardFirstTwoVisibleCards())
+            robot.waitForPhase("Contract")
+            robot.declareContract(contract)
+            try await waitForProjection(sequence: 6, socket: peerSocket)
+            try await send(.whist(player: PlayerID("south"), call: .pass), actor: "south",
+                           room: peerRoom, sequence: 6, socket: peerSocket)
+            try await send(.whist(player: PlayerID("north"), call: .pass), actor: "north",
+                           room: created, sequence: 7, socket: hostSocket)
+            robot.waitForPhase("Game over")
+            return
+        }
 
         // Leaving the waiting room retains the seat and exposes a resume row.
         try leaveTable(in: app, captureName: "native-guest-leave-waiting")
@@ -255,7 +281,17 @@ class NativeOnlineUITests: XCTestCase {
         app.disableUITestAnimations()
         app.launchEnvironment["PREFERANS_ROOM_WORKER_URL"] = baseURL.absoluteString
         app.launchArguments += [UITestFlags.theme, "graphite"]
+        if self is AnalyticsLoopbackOnlineUITests {
+            app.launchArguments += ["-analyticsLiveVerification", "-FIRDebugEnabled",
+                                    "-settings.analyticsConsent.v1", "unknown"]
+        }
         app.launch()
+        if self is AnalyticsLoopbackOnlineUITests {
+            let allow = app.buttons["analytics.allow"]
+            try require(allow.waitForExistence(timeout: 4))
+            allow.tap()
+            app.launchArguments.removeAll { $0 == "-settings.analyticsConsent.v1" || $0 == "unknown" }
+        }
         try enterOnline(in: app)
         return app
     }
@@ -268,7 +304,20 @@ class NativeOnlineUITests: XCTestCase {
 
     private func registerNativeGuest(in app: XCUIApplication, name: String) throws {
         let guest = app.buttons[UIIdentifiers.onlineRegisterAsGuest]
-        if !guest.exists { try deleteNativeAccount(in: app) }
+        if !guest.exists {
+            try deleteNativeAccount(in: app)
+            if self is AnalyticsLoopbackOnlineUITests {
+                // Account deletion also withdraws consent. Re-opt in explicitly
+                // for this new test identity rather than recording after withdrawal.
+                app.launchArguments += ["-settings.analyticsConsent.v1", "unknown"]
+                app.launch()
+                let allow = app.buttons["analytics.allow"]
+                try require(allow.waitForExistence(timeout: 4))
+                allow.tap()
+                app.launchArguments.removeAll { $0 == "-settings.analyticsConsent.v1" || $0 == "unknown" }
+                try enterOnline(in: app)
+            }
+        }
         let field = app.textFields[UIIdentifiers.onlineDisplayNameField]
         try require(field.waitForExistence(timeout: 3))
         field.tap()
@@ -447,7 +496,16 @@ class NativeOnlineUITests: XCTestCase {
     }
 }
 
-/// Explicitly opt into this suite only against the newly provisioned owner server.
+/// Real game flows on the local room service; only opt-in QA telemetry leaves the device.
+final class AnalyticsLoopbackOnlineUITests: NativeOnlineUITests {
+    override func setUp() async throws {
+        guard ProcessInfo.processInfo.environment["PREFERANS_VERIFY_FIREBASE_LIVE"] == "1" else {
+            throw XCTSkip("Opt-in Firebase QA on a dedicated simulator only")
+        }
+        try await super.setUp()
+    }
+}
+
 /// Run on a dedicated QA simulator; all accounts created here are deleted.
 final class OwnerOnlineUITests: NativeOnlineUITests {
     override var baseURL: URL { URL(string: "https://preferans-room-worker.dmytro-gusev.workers.dev")! }

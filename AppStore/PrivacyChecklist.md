@@ -2,15 +2,16 @@
 
 Use this file when filling in App Store Connect privacy answers.
 
-## Current main source
+## Internal TestFlight 1.0.5 (44)
 
 The current shipping app supports local play and authenticated online rooms
 through Sign in with Apple, guest accounts, and Cloudflare room sync. This
 source does not request App Tracking Transparency or access IDFA.
 
 Match the App Store Connect answers to the exact submitted binary and its
-backend. In particular, other release branches can include optional usage
-analytics that isn't present here. Functional diagnostics or usage analytics
+backend. This beta adds opt-in Firebase Analytics. See
+[analytics documentation](Analytics/README.md) for collection, consent and destinations.
+Functional diagnostics or usage analytics
 are not tracking merely because they are collected.
 
 ## Likely answers for the current codebase
@@ -20,7 +21,7 @@ are not tracking merely because they are collected.
 - Contact Info: Email address is not requested or stored by the app.
 - Health & Fitness: Not collected
 - Financial Info: Not collected
-- Location: Not collected
+- Location: Coarse geography derived by Google after opt-in; no precise location.
 - Sensitive Info: Not collected
 - Contacts: Not collected
 - User Content: Gameplay room data is processed for online multiplayer, but no public user-generated content feature is provided.
@@ -28,9 +29,9 @@ are not tracking merely because they are collected.
 - Search History: Not collected
 - Identifiers: Sign in with Apple user identifier or anonymous room identifier may be collected, linked to the user, and used only for app functionality and online room participation.
 - Name: Display name may be collected, linked to the user, and used only for app functionality so other room participants can identify seats.
-- Purchases: Not collected
-- Usage Data: Not collected
-- Product Interaction: Not collected
+- Purchases: Club subscription transactions/entitlements for purchase and restore (app functionality).
+- Device ID: Pseudonymous analytics app-instance identifier after opt-in; not IDFA.
+- Product Interaction: Bounded gameplay and navigation events after opt-in (analytics).
 - Other Diagnostic Data: Online service logs used for troubleshooting and operation; not used for tracking.
 - Crash Data: Not collected
 - Performance Data: Not collected

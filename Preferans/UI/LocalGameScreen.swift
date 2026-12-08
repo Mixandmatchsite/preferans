@@ -62,6 +62,7 @@ public struct LocalGameScreen: View {
                     .padding(.top, 8)
             }
         }
+        .onAppear { AppAnalytics.shared.track(.screen(.localTable)) }
     }
 
 }

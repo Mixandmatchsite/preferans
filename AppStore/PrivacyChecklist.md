@@ -2,7 +2,7 @@
 
 Use this file when filling in App Store Connect privacy answers.
 
-## Internal TestFlight 1.0.5 (44)
+## Internal TestFlight 1.0.5 (45)
 
 The current shipping app supports local play and authenticated online rooms
 through Sign in with Apple, guest accounts, and Cloudflare room sync. This

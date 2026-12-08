@@ -115,6 +115,18 @@ class NativeOnlineUITests: XCTestCase {
 
         let app = try launchApp()
         try registerNativeGuest(in: app, name: "QA Native Guest")
+        if self is AnalyticsLoopbackOnlineUITests {
+            // Exercise both sides of the funnel on one consenting debug installation.
+            app.buttons["online.createTable"].firstMatch.tap()
+            let create = app.buttons[UIIdentifiers.onlineCreateRoom]
+            try reveal(create, in: app)
+            create.tap()
+            try require(app.staticTexts[UIIdentifiers.onlineRoomCode].waitForExistence(timeout: 3))
+            try leaveTable(in: app, expectedMessage: "Your seat will become available to another player.")
+            let find = app.buttons["online.findTable"].firstMatch
+            try reveal(find, in: app)
+            find.tap()
+        }
         let invite = app.textFields[UIIdentifiers.onlineJoinRoomCode]
         try reveal(invite, in: app)
         invite.tap()
@@ -147,6 +159,8 @@ class NativeOnlineUITests: XCTestCase {
             try await send(.whist(player: PlayerID("north"), call: .pass), actor: "north",
                            room: created, sequence: 7, socket: hostSocket)
             robot.waitForPhase("Game over")
+            // Keep the debug client alive for its asynchronous SDK upload.
+            try await Task.sleep(for: .seconds(5))
             return
         }
 

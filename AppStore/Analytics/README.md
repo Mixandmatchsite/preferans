@@ -1,9 +1,9 @@
-# Preferans product analytics (1.0.5, build 44)
+# Preferans product analytics (1.0.5, build 45)
 
 This integration adds optional Firebase/GA4 usage measurement, not advertising
 tracking. It does not deploy the room server, enable payments, upload a build or
 change the selected App Store release. The November checks below are historical,
-not evidence of receipt from build 44. Build 44 retains the 1.0.5 alternate icon.
+not evidence of receipt from build 45. Build 45 retains the 1.0.5 alternate icon.
 
 ## Destinations
 
@@ -71,7 +71,7 @@ service still processes its separately disclosed account/game/technical data.
 
 Ordinary unit/UI automation never initializes Firebase. Explicit live QA uses
 `-analyticsLiveVerification -FIRDebugEnabled` in Debug only; all Debug events
-carry `app_environment=qa`. Internal TestFlight 44 is archived with
+carry `app_environment=qa`. Internal TestFlight 45 is archived with
 `PREFERANS_ANALYTICS_QA`, which also marks its events as QA without changing
 the room service or StoreKit settings. Release builds without the flag report
 `production`. Exclude QA when measuring production.

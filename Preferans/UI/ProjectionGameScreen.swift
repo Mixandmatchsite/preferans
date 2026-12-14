@@ -27,6 +27,7 @@ public struct ProjectionGameScreen<Menu: View>: View {
     public var idleHintActive: Bool
     public var isSpectating: Bool
     public var onSend: (PreferansAction) -> Void
+    var onForcedCard: ((ForcedCardTurn) -> Void)?
     /// Invoked when the user taps the felt during a tap-to-advance pause.
     /// `nil` outside of local play (online tables don't gate per-tap).
     public var onTapToAdvance: (() -> Void)?
@@ -46,9 +47,13 @@ public struct ProjectionGameScreen<Menu: View>: View {
 
     @State private var selectedDiscard: Set<Card> = []
     @State private var selectedPlayCard: Card?
+    @State private var lastAttemptedForcedTurn: ForcedCardTurn?
+    @Environment(\.scenePhase) private var scenePhase
     @State private var talonTakenSequence: Int?
     @State var activeSheet: GameSheetDestination?
     @State var showLeaveConfirm = false
+    @AppStorage(SettingsKeys.iPadScoreSidebar) var isScoreSidebarOpen = false
+    @Environment(\.accessibilityReduceMotion) var reduceSidebarMotion
     @AppStorage(SettingsKeys.cardSuitDisplayOrder) private var cardSuitDisplayOrderRaw: String = CardSuitDisplayOrder.default.rawValue
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -99,6 +104,18 @@ public struct ProjectionGameScreen<Menu: View>: View {
         CardSuitDisplayOrder(rawValue: cardSuitDisplayOrderRaw) ?? .default
     }
 
+    func automaticCards(enabled: Bool, perform handler: @escaping (ForcedCardTurn) -> Void) -> Self {
+        var screen = self
+        screen.onForcedCard = enabled ? handler : nil
+        return screen
+    }
+
+    private var forcedTurn: ForcedCardTurn? {
+        guard onForcedCard != nil, !isSpectating, pendingAdvance == nil,
+              scenePhase == .active, activeSheet == nil, !showLeaveConfirm else { return nil }
+        return ForcedCardTurn(projection)
+    }
+
     public var body: some View {
         Group {
             if isResultPhase {
@@ -116,6 +133,13 @@ public struct ProjectionGameScreen<Menu: View>: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(UIIdentifiers.screenGame)
+        .task(id: forcedTurn) { @MainActor in
+            guard let turn = forcedTurn, lastAttemptedForcedTurn != turn else { return }
+            do { try await Task.sleep(for: BotPacing.interactive) } catch { return }
+            guard !Task.isCancelled, lastAttemptedForcedTurn != turn else { return }
+            lastAttemptedForcedTurn = turn
+            onForcedCard?(turn)
+        }
         .navigationTitle("")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -283,7 +307,7 @@ public struct ProjectionGameScreen<Menu: View>: View {
                     isDeemphasized: hasOpenOpponentHand && !isOpenHand(seat),
                     lastAction: seatActions[seat.player],
                     roleBadge: seatRoleBadges[seat.player],
-                    seatOrder: seatOrderNumber(for: seat.player),
+                    seatOrder: projection.handNumber(for: seat.player),
                     showsTrickCount: seat.trickCount > 0 || isPlayingPhase,
                     playableCards: playableCards(for: seat.player),
                     selectedCards: selectedCards(for: seat.player),
@@ -381,9 +405,16 @@ public struct ProjectionGameScreen<Menu: View>: View {
     }
 
     private func regularSplitBody(split: TableLayoutModel.RegularSplit) -> some View {
-        HStack(alignment: .top, spacing: split.spacing) {
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+        let canToggle = UIDevice.current.userInterfaceIdiom == .pad
+        #else
+        let canToggle = false
+        #endif
+        let showPanel = !canToggle || isScoreSidebarOpen
+        let tableWidth = showPanel ? split.tableWidth : split.totalWidth
+        return HStack(alignment: .top, spacing: split.spacing) {
             VStack(spacing: 0) {
-                headerStrip
+                headerStripWithSidebarToggle(canToggle)
                     .padding(.horizontal, 12)
                     .padding(.top, 6)
                     .padding(.bottom, 8)
@@ -398,24 +429,29 @@ public struct ProjectionGameScreen<Menu: View>: View {
                         .denseTableDynamicType()
                 }
                 if shouldShowActionBar {
-                    actionBar(availableChoiceWidth: max(0, split.tableWidth - 24))
+                    actionBar(availableChoiceWidth: max(0, tableWidth - 24))
                 }
             }
-            .frame(width: split.tableWidth)
-            ScrollView {
-                ScoreBoardView(
-                    score: projection.score,
-                    rules: projection.rules,
-                    presentation: .feltSidebar,
-                    displayName: projection.displayName(for:)
-                )
-            }
+            .frame(width: tableWidth)
+            if showPanel {
+                ScrollView {
+                    ScoreBoardView(
+                        score: projection.score,
+                        rules: projection.rules,
+                        presentation: .feltSidebar,
+                        displayName: projection.displayName(for:)
+                    )
+                }
                 .scrollIndicators(.hidden)
                 .frame(width: split.sidebarWidth)
                 .denseTableDynamicType()
+                .accessibilityIdentifier(UIIdentifiers.scoreSidebar)
+                .transition(.move(edge: .trailing))
+            }
         }
         .padding(.vertical, 16)
-        .padding(.trailing, split.trailingInset)
+        .padding(.trailing, showPanel ? split.trailingInset : 0)
+        .clipped()
     }
 
     /// Narrow iPad windows give the full viewport to play. The header opens
@@ -544,7 +580,7 @@ public struct ProjectionGameScreen<Menu: View>: View {
                 viewer: projection.viewer,
                 viewerDisplayName: projection.displayName(for: projection.viewer),
                 isSpectating: isSpectating,
-                seatOrder: seatOrderNumber(for: seat.player),
+                seatOrder: projection.handNumber(for: seat.player),
                 roleBadge: seatRoleBadges[seat.player],
                 lastAction: seatActions[seat.player],
                 showsTrickCount: seat.trickCount > 0 || isPlayingPhase,
@@ -585,10 +621,6 @@ public struct ProjectionGameScreen<Menu: View>: View {
 
     private var viewerSeat: SeatProjection? {
         projection.seats.first { $0.player == projection.viewer }
-    }
-
-    private func seatOrderNumber(for player: PlayerID) -> Int? {
-        projection.players.firstIndex(of: player).map { $0 + 1 }
     }
 
     /// Seat whose hand belongs in the bottom fan. Controlled passer hands
@@ -673,6 +705,7 @@ public struct ProjectionGameScreen<Menu: View>: View {
             return
         }
         selectedPlayCard = nil
+        if let turn = ForcedCardTurn(projection) { lastAttemptedForcedTurn = turn }
         onSend(.playCard(player: owner, card: card))
     }
 

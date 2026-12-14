@@ -70,10 +70,12 @@ extension Array where Element == ProjectedCard {
     }
 }
 
-/// A Preferans card: the shared `PlayingCardView` with Preferans's card
-/// identifiers and the prikup corner badge.
+/// One rendering path for previews, hands, tricks and the prikup.
 public struct CardView: View {
     public typealias Size = PlayingCardSize
+    @Environment(\.deckFace) private var face
+    @Environment(\.deckBack) private var back
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public var card: ProjectedCard
     public var isPlayable: Bool
@@ -110,18 +112,29 @@ public struct CardView: View {
     }
 
     public var body: some View {
-        PlayingCardView(
-            card.playingCardContent,
-            size: size,
-            isPlayable: isPlayable,
-            isSelected: isSelected,
-            isInteractive: true,
-            accessibilityID: identifier,
-            hiddenAccessibilityLabel: Text(verbatim: card.description)
-        ) {
-            if isTalon {
-                PrikupBadge()
+        if card.knownCard == nil ? back == .theme : face == .classic {
+            PlayingCardView(
+                card.playingCardContent,
+                size: size,
+                isPlayable: isPlayable,
+                isSelected: isSelected,
+                isInteractive: true,
+                accessibilityID: identifier,
+                hiddenAccessibilityLabel: Text(verbatim: card.description)
+            ) {
+                if isTalon { PrikupBadge() }
             }
+        } else {
+            DeckArtwork(card: card, size: size, isSelected: isSelected)
+                .overlay(alignment: .topTrailing) { if isTalon { PrikupBadge() } }
+                .shadow(color: .black.opacity(isPlayable ? 0.30 : 0.10), radius: isPlayable ? 6 : 2, y: isPlayable ? 3 : 1)
+                .scaleEffect(isSelected ? 1.10 : 1)
+                .offset(y: isSelected ? -8 : (isPlayable ? -3 : 0))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: card.description))
+                .accessibilityIdentifier(identifier)
+                .accessibilityAddTraits(.isButton)
+                .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.78), value: isSelected)
         }
     }
 

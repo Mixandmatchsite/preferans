@@ -1,6 +1,38 @@
 import Foundation
 import PreferansEngine
 
+/// A forced move belongs to one revision and one viewer, not just to a card.
+struct ForcedCardTurn: Equatable {
+    let tableID: UUID
+    let sequence: Int
+    let viewer: PlayerID
+    let play: CardPlay
+
+    init?(_ projection: PlayerGameProjection) {
+        guard case let .playing(current, _, _) = projection.phase,
+              projection.legal.pendingSettlement == nil,
+              projection.legal.playableCards.count == 1,
+              let card = projection.legal.playableCards.first,
+              current == (projection.legal.playableCardsOwner ?? projection.viewer) else { return nil }
+        tableID = projection.tableID
+        sequence = projection.sequence
+        viewer = projection.viewer
+        play = CardPlay(player: current, card: card)
+    }
+
+    var action: PreferansAction { .playCard(player: play.player, card: play.card) }
+
+    func isAcknowledged(by projection: PlayerGameProjection) -> Bool {
+        projection.tableID == tableID && projection.viewer == viewer && projection.sequence > sequence
+            && (projection.currentTrick.contains(play) || projection.lastCompletedTrick?.plays.contains(play) == true)
+    }
+
+    var acknowledgementHold: PendingAdvance {
+        PendingAdvance(waitingOn: viewer, trickPlays: nil, trickWinner: nil,
+                       phaseOverride: nil, completedTrickCountOverride: nil)
+    }
+}
+
 /// Shared presentation policy for the beat between authoritative card play
 /// and the table sweeping a completed trick.
 enum AdvancePresentation {

@@ -30,6 +30,8 @@
 		B00000000000000000000010 /* AppIdentifiers.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000040 /* AppIdentifiers.swift */; };
 		B00000000000000000000012 /* PreferansEngine+UI.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000042 /* PreferansEngine+UI.swift */; };
 		B00000000000000000000014 /* CardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000044 /* CardView.swift */; };
+		CAD000000000000000000001 /* DeckArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAD000000000000000000002 /* DeckArtwork.swift */; };
+		CAD000000000000000000003 /* DeckSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAD000000000000000000004 /* DeckSettings.swift */; };
 		B00000000000000000000015 /* LobbyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000045 /* LobbyView.swift */; };
 		B0000000000000000000C210 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000C211 /* OnboardingView.swift */; };
 		B00000000000000000000016 /* LocalGameScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000046 /* LocalGameScreen.swift */; };
@@ -158,6 +160,8 @@
 		B00000000000000000000040 /* AppIdentifiers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Support/AppIdentifiers.swift; sourceTree = "<group>"; };
 		B00000000000000000000042 /* PreferansEngine+UI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Support/PreferansEngine+UI.swift"; sourceTree = "<group>"; };
 		B00000000000000000000044 /* CardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/CardView.swift; sourceTree = "<group>"; };
+		CAD000000000000000000002 /* DeckArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/DeckArtwork.swift; sourceTree = "<group>"; };
+		CAD000000000000000000004 /* DeckSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/DeckSettings.swift; sourceTree = "<group>"; };
 		B00000000000000000000045 /* LobbyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/LobbyView.swift; sourceTree = "<group>"; };
 		B0000000000000000000C211 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/OnboardingView.swift; sourceTree = "<group>"; };
 		B00000000000000000000046 /* LocalGameScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/LocalGameScreen.swift; sourceTree = "<group>"; };
@@ -318,6 +322,8 @@
 				B00000000000000000000042 /* PreferansEngine+UI.swift */,
 				B0000000000000000000004A /* TestHarness.swift */,
 				B00000000000000000000044 /* CardView.swift */,
+				CAD000000000000000000002 /* DeckArtwork.swift */,
+				CAD000000000000000000004 /* DeckSettings.swift */,
 				B00000000000000000000045 /* LobbyView.swift */,
 				B0000000000000000000C313 /* LobbyModels.swift */,
 				B0000000000000000000C301 /* ConventionLegendSheet.swift */,
@@ -565,6 +571,8 @@
 				B00000000000000000000012 /* PreferansEngine+UI.swift in Sources */,
 				B0000000000000000000001A /* TestHarness.swift in Sources */,
 				B00000000000000000000014 /* CardView.swift in Sources */,
+				CAD000000000000000000001 /* DeckArtwork.swift in Sources */,
+				CAD000000000000000000003 /* DeckSettings.swift in Sources */,
 				B00000000000000000000015 /* LobbyView.swift in Sources */,
 				B0000000000000000000C312 /* LobbyModels.swift in Sources */,
 				B0000000000000000000C300 /* ConventionLegendSheet.swift in Sources */,
@@ -735,7 +743,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Preferans/Preferans.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 45;
+				CURRENT_PROJECT_VERSION = 46;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -753,7 +761,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.5;
+				MARKETING_VERSION = 1.0.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mixandmatch.preferans;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
@@ -771,7 +779,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Preferans/Preferans.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 45;
+				CURRENT_PROJECT_VERSION = 46;
 				DEAD_CODE_STRIPPING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Preferans/Info.plist;
@@ -788,7 +796,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.5;
+				MARKETING_VERSION = 1.0.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mixandmatch.preferans;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";

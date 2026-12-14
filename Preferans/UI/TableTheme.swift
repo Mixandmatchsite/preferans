@@ -72,6 +72,7 @@ extension View {
     /// the lobby's game model or the online coordinator stored below this modifier.
     public func appAppearance() -> some View {
         feltAppearance(AppTheme.catalog, storageKey: SettingsKeys.appTheme)
+            .modifier(DeckAppearance())
     }
 
     func themeNavigationChrome() -> some View { feltNavigationChrome() }

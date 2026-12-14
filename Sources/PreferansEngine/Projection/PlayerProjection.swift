@@ -247,6 +247,33 @@ public struct PlayerGameProjection: Codable, Sendable, Equatable, Identifiable {
 }
 
 public extension PlayerGameProjection {
+    /// Public talon history stays in the projection; the felt shows only the current lead.
+    var tableTalon: [ProjectedCard] {
+        guard case .playing(_, _, kind: .allPass) = phase else { return talon }
+        guard rules.allPassTalonPolicy != .ignored, (0..<2).contains(completedTrickCount),
+              talon.indices.contains(completedTrickCount),
+              case .known = talon[completedTrickCount] else { return [] }
+        return [talon[completedTrickCount]]
+    }
+
+    /// Deal-relative hand number, independent of the viewer and the current trick winner.
+    func handNumber(for player: PlayerID) -> Int? {
+        guard let index = players.firstIndex(of: player) else { return nil }
+        let forehand: PlayerID?
+        switch phase {
+        case let .waitingForDeal(nextDealer):
+            forehand = players.cyclicNext(after: nextDealer)
+        case let .dealFinished(result):
+            forehand = result.activePlayers.first
+        case let .gameOver(summary):
+            forehand = summary.lastDeal.activePlayers.first
+        default:
+            forehand = seats.first(where: \.isDealer).map { players.cyclicNext(after: $0.player) }
+        }
+        guard let forehand, let first = players.firstIndex(of: forehand) else { return nil }
+        return (index - first + players.count) % players.count + 1
+    }
+
     /// Resolve a player's display name from the carried `identities`,
     /// falling back to the raw `PlayerID` string when the table has no
     /// identity record for that seat. Replaces the inline

@@ -24,8 +24,8 @@ public final class GameViewModel: ObservableObject {
     /// They are presentation metadata only: engine replay and multiplayer
     /// authority never depend on them.
     @Published public private(set) var botInsights: [BotDecisionExplanation] = []
-    @Published public var selectedViewer: PlayerID
-    public var viewerPolicy: ViewerPolicy
+    @Published public private(set) var selectedViewer: PlayerID
+    public let viewerPolicy: ViewerPolicy
     public var dealSource: DealSource
     public let tableID: UUID
 
@@ -82,6 +82,16 @@ public final class GameViewModel: ObservableObject {
     }
 
     public func send(_ action: PreferansAction) {
+        send(action, forcedTurn: nil)
+    }
+
+    func sendForcedCard(_ turn: ForcedCardTurn) {
+        guard pendingAdvance == nil, !isViewingBot,
+              ForcedCardTurn(projection(revealAll: false)) == turn else { return }
+        send(turn.action, forcedTurn: turn)
+    }
+
+    private func send(_ action: PreferansAction, forcedTurn: ForcedCardTurn?) {
         if case .startDeal = action, !engine.canStartDeal {
             return
         }
@@ -91,8 +101,9 @@ public final class GameViewModel: ObservableObject {
             // `.playing` on the same step that closed a trick (last trick
             // of a deal jumps straight to `.dealScored` and the trick
             // would otherwise vanish before the user sees it).
-            let preProjection = projection(revealAll: true)
-            let publicTalonBeforeAction = projection(revealAll: false).talon
+            let preProjection = projection()
+            let publicTalonBeforeAction = preProjection.talon
+            let viewerDelegatedHand = engine.controllingActor(of: selectedViewer) != selectedViewer
             let authoritativeAction = makeAuthoritative(action)
             let events = try engine.apply(authoritativeAction)
             analyticsRevision += 1
@@ -104,11 +115,12 @@ public final class GameViewModel: ObservableObject {
             lastError = nil
             lastErrorCategory = nil
             applyViewerPolicy()
-            if let pending = makePendingAdvance(
+            let hold = makePendingAdvance(
                 events: events,
                 preProjection: preProjection,
                 publicTalonBeforeAction: publicTalonBeforeAction
-            ) {
+            ) ?? (tapToAdvanceEnabled ? forcedTurn?.acknowledgementHold : nil)
+            if let pending = hold, !viewerDelegatedHand {
                 pendingAdvance = pending
                 startIdleHintTimer()
                 pendingBotTask?.cancel()
@@ -222,6 +234,13 @@ public final class GameViewModel: ObservableObject {
 
     public var isViewingBot: Bool { isBotSeat(selectedViewer) }
 
+    var canInspectSeats: Bool { engine.players.allSatisfy(isBotSeat) }
+
+    func inspectSeat(_ player: PlayerID) {
+        guard canInspectSeats, engine.players.contains(player) else { return }
+        selectedViewer = player
+    }
+
     /// Human input must not take over an autonomous seat, including when
     /// "View as" shows a bot's hand. Spectators can still deal the next hand.
     public func sendUserAction(_ action: PreferansAction) {
@@ -235,7 +254,7 @@ public final class GameViewModel: ObservableObject {
     /// Variant of ``projection(revealAll:)`` that applies the active
     /// tap-to-advance freeze. Views render this so the user sees the
     /// just-played beat before the engine's follow-up state.
-    public func displayProjection(revealAll: Bool = true) -> PlayerGameProjection {
+    public func displayProjection(revealAll: Bool = false) -> PlayerGameProjection {
         var display = projection(revealAll: revealAll).applyingAdvanceFreeze(pendingAdvance)
         if isViewingBot {
             display.legal = LegalActionProjection(
@@ -264,14 +283,14 @@ public final class GameViewModel: ObservableObject {
         send(.startDeal(dealer: nil, deck: nil))
     }
 
-    public func projection(revealAll: Bool = true) -> PlayerGameProjection {
+    public func projection(revealAll: Bool = false) -> PlayerGameProjection {
         PlayerProjectionBuilder.projection(
             for: selectedViewer,
             tableID: tableID,
             sequence: eventLog.count,
             engine: engine,
             identities: engine.players.map { PlayerIdentity(playerID: $0, gamePlayerID: $0.rawValue, displayName: $0.rawValue) },
-            policy: revealAll ? .localDebug : .online
+            policy: revealAll && canInspectSeats ? .localDebug : .online
         )
     }
 
@@ -287,9 +306,7 @@ public final class GameViewModel: ObservableObject {
     private func applyViewerPolicy() {
         switch viewerPolicy {
         case .pinned:
-            // Pinned viewer never moves. The user can still swap manually
-            // via the "View as" picker — that path writes selectedViewer
-            // directly and bypasses this hook.
+            // Only an all-bot demo can change perspective manually.
             break
         case .followsActor:
             if let actor = currentActor() {

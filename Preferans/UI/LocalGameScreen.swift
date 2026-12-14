@@ -39,22 +39,27 @@ public struct LocalGameScreen: View {
             onLeaveTable: onLeaveTable,
             onRematch: onRematch
         ) {
-            // Hot-seat helper: pick which player's hand the screen shows.
-            // Lives inside the game's overflow menu so the top of the screen
-            // stays uncluttered.
-            Section("View as") {
-                ForEach(model.engine.players, id: \.self) { player in
-                    Button {
-                        model.selectedViewer = player
-                    } label: {
-                        if player == model.selectedViewer {
-                            Label(player.rawValue, systemImage: "checkmark")
-                        } else {
-                            Text(player.rawValue)
+            if model.canInspectSeats {
+                Section("View as") {
+                    #if DEBUG
+                    Toggle("Reveal all hands", isOn: $revealAllHands)
+                    #endif
+                    ForEach(model.engine.players, id: \.self) { player in
+                        Button {
+                            model.inspectSeat(player)
+                        } label: {
+                            if player == model.selectedViewer {
+                                Label(player.rawValue, systemImage: "checkmark")
+                            } else {
+                                Text(player.rawValue)
+                            }
                         }
                     }
                 }
             }
+        }
+        .automaticCards(enabled: model.viewerPolicy != .followsActor) { turn in
+            model.sendForcedCard(turn)
         }
         .overlay(alignment: .top) {
             if let error = model.displayableError {

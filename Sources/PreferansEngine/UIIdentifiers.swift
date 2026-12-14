@@ -262,6 +262,8 @@ public enum UIIdentifiers {
     public static let buttonPlaySelectedCard   = "button.playSelectedCard"
     public static let buttonLastTrick          = "button.lastTrick"
     public static let buttonScoreSheet         = "button.scoreSheet"
+    public static let toggleScoreSidebar       = "button.toggleScoreSidebar"
+    public static let scoreSidebar             = "panel.scoreSidebar"
     public static let buttonDismissSheet       = "button.dismissSheet"
     public static let buttonLeaveTable         = "button.leaveTable"
     public static let buttonRematch            = "button.rematch"

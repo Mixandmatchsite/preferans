@@ -11,7 +11,6 @@ import UIKit
 public struct SettingsScreen: View {
     @Environment(\.tableTheme) private var theme
     @ObservedObject private var analytics = AppAnalytics.shared
-    @AppStorage(SettingsKeys.revealAllHands) private var revealAllHands = false
     @AppStorage(SettingsKeys.cardSuitDisplayOrder) private var cardSuitDisplayOrderRaw: String = CardSuitDisplayOrder.default.rawValue
 
     private let onDeleteOnlineAccount: (@MainActor () async throws -> Void)?
@@ -41,6 +40,7 @@ public struct SettingsScreen: View {
                 ThemeSettingsRow(title: Text("Table theme"), accessibilityID: UIIdentifiers.settingsThemePicker) {
                     ThemeGallery()
                 }
+                DeckSettingsLink()
             }
         } game: {
             tableSection
@@ -74,14 +74,7 @@ public struct SettingsScreen: View {
                 ], arrangement: .rows)
             }
         } debug: {
-            #if DEBUG
-            FeltFormSection(
-                header: Text("Admin"),
-                footer: Text("Renders every seat's cards face-up. For hot-seat review and screenshot recipes — leave off for normal play.")
-            ) {
-                Toggle("Reveal all hands", isOn: $revealAllHands)
-            }
-            #endif
+            EmptyView()
         } about: {
             FeltFormSection(header: Text("About")) {
                 AboutVersionRow(title: Text("Version"))

@@ -1217,6 +1217,78 @@
         }
       }
     },
+    "Card design" : {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Card design" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Оформление карт" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Оформлення карт" } }
+      }
+    },
+    "Card faces" : {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Card faces" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Лицевая сторона" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Лицьовий бік" } }
+      }
+    },
+    "Card backs" : {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Card backs" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Рубашки карт" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Сорочки карт" } }
+      }
+    },
+    "Match table" : {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Match table" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "В тон столу" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Під колір столу" } }
+      }
+    },
+    "Classic" : {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Classic" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Классика" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Класика" } }
+      }
+    },
+    "Illustrated" : {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Illustrated" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "С рисунками" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "З малюнками" } }
+      }
+    },
+    "Large print" : {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Large print" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Крупный шрифт" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Великий шрифт" } }
+      }
+    },
+    "Sapphire" : {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Sapphire" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сапфир" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Сапфір" } }
+      }
+    },
+    "Ruby" : {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Ruby" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Рубин" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Рубін" } }
+      }
+    },
     "Table theme" : {
       "extractionState": "manual",
       "localizations": {
@@ -5542,6 +5614,22 @@
             "value": "Показувати всі руки"
           }
         }
+      }
+    },
+    "Hide score panel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Hide score panel" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Скрыть панель счёта" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Сховати панель рахунку" } }
+      }
+    },
+    "Show score panel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Show score panel" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Показать панель счёта" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Показати панель рахунку" } }
       }
     },
     "Scoresheet": {

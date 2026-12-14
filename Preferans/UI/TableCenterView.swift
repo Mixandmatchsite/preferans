@@ -87,17 +87,11 @@ struct TableCenterView: View {
     }
 
     private var shouldShowPublicTalon: Bool {
-        let hasKnownCards = projection.talon.contains { $0.knownCard != nil }
         switch projection.phase {
         case .awaitingDiscard:
-            return hasKnownCards && (isTalonTakePending || !projection.legal.canDiscard)
+            return projection.talon.contains { $0.knownCard != nil } && (isTalonTakePending || !projection.legal.canDiscard)
         case .playing(_, _, kind: .allPass):
-            let usesTalonLeads: Bool
-            switch projection.rules.allPassTalonPolicy {
-            case .classic, .leadSuitOnly: usesTalonLeads = true
-            case .ignored: usesTalonLeads = false
-            }
-            return hasKnownCards && usesTalonLeads && projection.completedTrickCount < 2
+            return !projection.tableTalon.isEmpty
         default:
             return false
         }
@@ -129,7 +123,7 @@ struct TableCenterView: View {
         let content = VStack(spacing: 8) {
             EyebrowLabel(Text(title), tone: .accentStrong, weight: .bold)
             HStack(spacing: 6) {
-                ForEach(Array(projection.talon.enumerated()), id: \.offset) { _, card in
+                ForEach(Array(projection.tableTalon.enumerated()), id: \.offset) { _, card in
                     CardView(card: card, size: cardSize, region: .talon)
                 }
             }

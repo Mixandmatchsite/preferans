@@ -6,8 +6,8 @@ import PreferansEngine
 /// available width — no horizontal scrolling. Cards overlap when the
 /// hand is wide; selecting/playable cards rise above the fan.
 ///
-/// The shared `CardGameUI.CardFanView` draws and drives the fan; this view
-/// supplies Preferans's card identifiers and the prikup badge.
+/// Keep the shared fan geometry and gesture thresholds, but render each
+/// position through the same deck-aware CardView as the rest of the table.
 public struct CardFanView: View {
     public var cards: [ProjectedCard]
     public var playableCards: Set<Card>
@@ -50,27 +50,83 @@ public struct CardFanView: View {
         self.onDragEnded = onDragEnded
     }
 
+    @Environment(\.tableTheme) private var theme
+    @GestureState private var drag: (card: Card, translation: CGSize)?
+
+    private struct Slot: Identifiable {
+        enum ID: Hashable { case visible(Card), hidden(Int) }
+        let index: Int
+        let card: ProjectedCard
+        var id: ID { card.knownCard.map(ID.visible) ?? .hidden(index) }
+    }
+
     public var body: some View {
-        let seat = seat
-        CardGameUI.CardFanView(
-            cards: cards.map { FanCard(id: $0.knownCard, content: $0.playingCardContent) },
-            size: size,
-            playable: playableCards,
-            selected: selectedCards,
-            badged: talonCards,
-            accessibilityID: { card, index, isBadged in
-                guard let card else { return UIIdentifiers.hiddenCard(in: seat, index: index) }
-                return UIIdentifiers.card(card, in: isBadged ? .discardSelect : .hand(seat: seat))
-            },
-            playableValue: Text("Playable"),
-            notPlayableValue: Text("Not playable"),
-            hiddenAccessibilityLabel: Text(verbatim: ProjectedCard.hidden.description),
-            animationNamespace: animationNamespace,
-            onTap: onTap,
-            onDoubleTap: onDoubleTap,
-            onDragEnded: onDragEnded
-        ) { _ in
-            PrikupBadge()
+        let dim = size.dimensions(for: theme.cards)
+        let height = CardFanLayout.height(cardHeight: dim.height)
+        let slots = cards.enumerated().map { Slot(index: $0.offset, card: $0.element) }
+        GeometryReader { geo in
+            let step = CardFanLayout.stepWidth(available: geo.size.width, cardWidth: dim.width, count: cards.count)
+            let start = CardFanLayout.leadingInset(available: geo.size.width, step: step,
+                                                   cardWidth: dim.width, count: cards.count)
+            ZStack(alignment: .topLeading) {
+                ForEach(slots) { slot in
+                    let known = slot.card.knownCard
+                    let raised = known.map { selectedCards.contains($0) || playableCards.contains($0) } ?? false
+                    let dragging = known.map { drag?.card == $0 } ?? false
+                    cell(slot, dim: dim, step: step, dragging: dragging)
+                        .offset(x: start + CGFloat(slot.index) * step)
+                        .zIndex(CardFanLayout.zIndex(index: slot.index, isDragging: dragging, isRaised: raised))
+                }
+            }
+            .frame(width: geo.size.width, height: height, alignment: .topLeading)
+        }
+        .frame(height: height)
+    }
+
+    private func cell(_ slot: Slot, dim: CGSize, step: CGFloat, dragging: Bool) -> some View {
+        let card = slot.card.knownCard
+        let playable = card.map(playableCards.contains) ?? false
+        let talon = card.map(talonCards.contains) ?? false
+        let region: UIIdentifiers.CardRegion = talon ? .discardSelect : .hand(seat: seat)
+        let opacity = CardFanLayout.restingOpacity(anyPlayable: !playableCards.isEmpty,
+                                                   isIdentified: card != nil, isPlayable: playable)
+        let print = CardView(card: slot.card, isPlayable: playable, isSelected: card.map(selectedCards.contains) ?? false,
+                             isTalon: talon, size: size, region: region, indexInRow: slot.index)
+        return ZStack(alignment: .topLeading) {
+            Group {
+                if let card, let animationNamespace, talonCards.isEmpty {
+                    print.matchedGeometryEffect(id: card, in: animationNamespace)
+                } else {
+                    print
+                }
+            }
+            .opacity(dragging ? opacity * CardFanLayout.dragSourceOpacity : opacity)
+            .accessibilityHidden(card != nil && onTap != nil)
+            .allowsHitTesting(false)
+
+            if dragging, let drag {
+                print.offset(drag.translation).opacity(opacity)
+                    .accessibilityHidden(true).allowsHitTesting(false)
+                    .transaction { $0.animation = nil }
+            }
+            if let card, let onTap {
+                Button { onTap(card) } label: {
+                    Color.clear
+                        .frame(width: CardFanLayout.tapTargetWidth(index: slot.index, count: cards.count,
+                                                                   step: step, cardWidth: dim.width), height: dim.height)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(UIIdentifiers.card(card, in: region))
+                .accessibilityLabel(Text(verbatim: card.description))
+                .accessibilityValue(playable ? Text("Playable") : Text("Not playable"))
+                .simultaneousGesture(TapGesture(count: 2).onEnded { onDoubleTap?(card) })
+                .simultaneousGesture(DragGesture(minimumDistance: CardFanLayout.dragMinimumDistance)
+                    .updating($drag) { value, state, _ in state = (card, value.translation) }
+                    .onEnded { value in
+                        if CardFanLayout.isIntentionalDrop(value.translation) { onDragEnded?(card) }
+                    })
+            }
         }
     }
 }

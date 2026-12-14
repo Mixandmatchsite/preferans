@@ -15,6 +15,54 @@ final class ThemeUITests: XCTestCase {
     func testParchmentScreens() { captureTheme("parchment") }
     func testNordicScreens() { captureTheme("nordic") }
 
+    func testCardDesignDuringDeal() {
+        let app = XCUIApplication()
+        app.configureForMatchScript("game1")
+        app.launch()
+        let robot = MatchUIRobot(app: app)
+        let recorder = MatchScreenshotRecorder(testCase: self, app: app)
+        robot.startLocalTable()
+        robot.startNextDeal()
+        robot.waitForPhase("Bidding")
+        let phase = app.staticTexts[UIIdentifiers.phaseMessage].label
+        func openDeck() {
+            app.buttons[UIIdentifiers.overflowMenu].tap()
+            app.buttons["Settings"].tap()
+            app.buttons["settings.deck"].tap()
+            XCTAssertTrue(app.buttons["deck.face.illustrated"].waitForExistence(timeout: 2))
+        }
+        func closeDeck() {
+            app.navigationBars["Card design"].buttons.firstMatch.tap()
+            app.buttons[UIIdentifiers.buttonDismissSheet].tap()
+            robot.waitForPhase("Bidding")
+            XCTAssertEqual(app.staticTexts[UIIdentifiers.phaseMessage].label, phase)
+        }
+        print("DECK: select face and independent back")
+        openDeck()
+        app.buttons["deck.face.illustrated"].tap()
+        if !app.buttons["deck.back.sapphire"].isHittable { app.swipeUp() }
+        app.buttons["deck.back.sapphire"].tap()
+        XCTAssertTrue(app.buttons["deck.face.illustrated"].isSelected)
+        XCTAssertTrue(app.buttons["deck.back.sapphire"].isSelected)
+        recorder.capture(name: "deck-options", force: true)
+        closeDeck()
+        recorder.capture(name: "deck-illustrated", force: true)
+        print("DECK: verify selections and switch again")
+        openDeck()
+        XCTAssertTrue(app.buttons["deck.face.illustrated"].isSelected)
+        XCTAssertTrue(app.buttons["deck.back.sapphire"].isSelected)
+        app.buttons["deck.face.largePrint"].tap()
+        if !app.buttons["deck.back.ruby"].isHittable { app.swipeUp() }
+        app.buttons["deck.back.ruby"].tap()
+        closeDeck()
+        recorder.capture(name: "deck-large-print", force: true)
+        openDeck()
+        app.buttons["deck.face.classic"].tap()
+        if !app.buttons["deck.back.theme"].isHittable { app.swipeUp() }
+        app.buttons["deck.back.theme"].tap()
+        closeDeck()
+    }
+
     private func captureTheme(_ theme: String) {
         let app = XCUIApplication()
         app.configureForMatchScript("game1", extra: [UITestFlags.theme, theme])

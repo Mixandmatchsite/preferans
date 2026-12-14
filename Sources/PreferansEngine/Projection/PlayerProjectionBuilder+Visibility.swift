@@ -28,7 +28,12 @@ extension PlayerProjectionBuilder {
     }
 
     static func projectTalon(_ talon: [Card], state: DealState, viewer: PlayerID, revealAll: Bool) -> [ProjectedCard] {
-        if revealAll { return reveal(talon, when: true) }
+        if revealAll {
+            if case let .playing(playing) = state, playing.usesTalonLeads {
+                return talon.map(ProjectedCard.known)
+            }
+            return reveal(talon, when: true)
+        }
         if case .awaitingDiscard = state { return reveal(talon, when: true) }
         guard case let .playing(playing) = state,
               playing.usesTalonLeads,

@@ -194,7 +194,7 @@ public struct TableView: View {
                         contractBid: projection.activeContractBid(for: seat.player),
                         lastAction: nil,
                         roleBadge: nil,
-                        seatOrder: seatOrderNumber(for: seat.player),
+                        seatOrder: projection.handNumber(for: seat.player),
                         showsTrickCount: showsTrickCount(for: seat),
                         playableCards: playableCards(for: seat.player),
                         selectedCards: selectedCards(for: seat.player),
@@ -270,7 +270,7 @@ public struct TableView: View {
                         isDeemphasized: isDeemphasized,
                         lastAction: seatActions[slot.seat.player],
                         roleBadge: seatRoleBadges[slot.seat.player],
-                        seatOrder: seatOrderNumber(for: slot.seat.player),
+                        seatOrder: projection.handNumber(for: slot.seat.player),
                         showsTrickCount: showsTrickCount(for: slot.seat),
                         playableCards: playableCards(for: slot.seat.player),
                         selectedCards: selectedCards(for: slot.seat.player),
@@ -339,10 +339,6 @@ public struct TableView: View {
     /// who's at the table during the deal they're sitting out.
     private func orderedOpponents() -> [SeatProjection] {
         projection.tableClockwiseOpponentSeats
-    }
-
-    private func seatOrderNumber(for player: PlayerID) -> Int? {
-        projection.players.firstIndex(of: player).map { $0 + 1 }
     }
 
     private func playableCards(for player: PlayerID) -> Set<Card> {

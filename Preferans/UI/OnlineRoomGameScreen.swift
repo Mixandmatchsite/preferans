@@ -9,6 +9,9 @@ public struct OnlineRoomGameScreen<Coordinator: OnlineGamePresenting>: View {
     public var roomCode: String
     public var inviteURL: URL?
     public var onLeaveTable: () -> Void
+    @State private var awaitingForcedPlay: ForcedCardTurn?
+    @State private var acknowledgedFrame: PlayerGameProjection?
+    @State private var forcedHold: PendingAdvance?
 
     public init(
         coordinator: Coordinator,
@@ -29,7 +32,7 @@ public struct OnlineRoomGameScreen<Coordinator: OnlineGamePresenting>: View {
         Group {
             if isLiveTable, let projection = coordinator.projection {
                 liveTable(
-                    projection: coordinator.displayProjection ?? projection,
+                    projection: acknowledgedFrame ?? coordinator.displayProjection ?? projection,
                     authoritativeProjection: projection
                 )
             } else {
@@ -42,6 +45,26 @@ public struct OnlineRoomGameScreen<Coordinator: OnlineGamePresenting>: View {
                     onLeaveTable: onLeaveTable
                 )
             }
+        }
+        .onChange(of: coordinator.projection) { _, next in
+            guard let next, next.tableID == (acknowledgedFrame?.tableID ?? next.tableID),
+                  next.viewer == (acknowledgedFrame?.viewer ?? next.viewer) else {
+                clearLocalHold()
+                return
+            }
+            guard let turn = awaitingForcedPlay, next.sequence != turn.sequence else { return }
+            awaitingForcedPlay = nil
+            guard turn.isAcknowledged(by: next) else { return }
+            let frame = coordinator.displayProjection ?? next
+            guard case .playing = frame.phase else { return }
+            let hold = coordinator.pendingAdvance ?? turn.acknowledgementHold
+            // The coordinator already applied a completed-trick freeze; don't roll its score back twice.
+            acknowledgedFrame = coordinator.pendingAdvance == nil ? frame.applyingAdvanceFreeze(hold) : frame
+            forcedHold = hold
+        }
+        .onChange(of: roomCode) { clearLocalHold() }
+        .onChange(of: coordinator.transportStatus) {
+            if coordinator.transportStatus != .connected { clearLocalHold() }
         }
         .overlay(alignment: .top) {
             VStack(spacing: 6) {
@@ -80,8 +103,9 @@ public struct OnlineRoomGameScreen<Coordinator: OnlineGamePresenting>: View {
                 eventLog: coordinator.eventLog,
                 recentEvents: coordinator.recentEvents,
                 botInsights: coordinator.botInsights,
-                pendingAdvance: coordinator.pendingAdvance,
+                pendingAdvance: forcedHold ?? coordinator.pendingAdvance,
                 onSend: coordinator.send,
+                onTapToAdvance: localAdvanceAction,
                 onLeaveTable: onLeaveTable,
                 leaveTableMessage: "You can return to this game from Your games in the lobby.",
                 extraMenu: {
@@ -97,11 +121,34 @@ public struct OnlineRoomGameScreen<Coordinator: OnlineGamePresenting>: View {
                     )
                 }
             )
+            .automaticCards(enabled: canSendForcedCard) { turn in sendForcedCard(turn) }
             onlineFlowState(projection: authoritativeProjection)
         }
         // No screen-level id here: it would propagate onto the inner
         // ProjectionGameScreen and shadow its `screenGame` id. The live table
         // is identified by `screenGame`; the pre-deal state by `screenWaitingRoom`.
+    }
+
+    private var canSendForcedCard: Bool {
+        coordinator.transportStatus == .connected && !coordinator.isSubmitting && forcedHold == nil
+    }
+
+    private var localAdvanceAction: (() -> Void)? {
+        guard forcedHold != nil else { return nil }
+        return { clearLocalHold() }
+    }
+
+    private func sendForcedCard(_ turn: ForcedCardTurn) {
+        guard canSendForcedCard, coordinator.pendingAdvance == nil,
+              let current = coordinator.projection, ForcedCardTurn(current) == turn else { return }
+        awaitingForcedPlay = turn
+        coordinator.send(turn.action)
+    }
+
+    private func clearLocalHold() {
+        awaitingForcedPlay = nil
+        acknowledgedFrame = nil
+        forcedHold = nil
     }
 
     @ViewBuilder

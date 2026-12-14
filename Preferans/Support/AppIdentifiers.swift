@@ -95,6 +95,8 @@ public enum SettingsKeys {
 
     /// App-wide appearance, applied immediately without changing game state.
     public static let appTheme = "settings.appTheme"
+    public static let cardFace = "settings.cardFace"
+    public static let cardBack = "settings.cardBack"
 
     /// Admin/debug toggle — when on, every seat's hand is rendered face-up
     /// in the projection (handy for hot-seat review or screenshot recipes,

@@ -8,17 +8,17 @@ import XCTest
 final class GameViewModelTapAdvanceTests: AppTestCase {
     private static let sixSpades = ContractBid.game(GameContract(6, .suit(.spades)))
 
-    private func makeModel() throws -> GameViewModel {
+    private func makeModel(viewerPolicy: ViewerPolicy = .pinned("north")) throws -> GameViewModel {
         try GameViewModel(
             players: ["north", "east", "south"],
             rules: .sochi,
             firstDealer: "south",
-            viewerPolicy: .pinned("north"),
+            viewerPolicy: viewerPolicy,
             dealSource: ScriptedDealSource(decks: DealScenario.northBidsSpadesSix.decks)
         )
     }
 
-    private func driveToPlay(_ model: GameViewModel) {
+    private func driveToPlay(_ model: GameViewModel, defenderMode: DefenderPlayMode? = nil) {
         model.startDeal()
         model.send(.bid(player: "north", call: .bid(Self.sixSpades)))
         model.send(.bid(player: "east", call: .pass))
@@ -29,7 +29,43 @@ final class GameViewModelTapAdvanceTests: AppTestCase {
         model.send(.discard(player: "north", cards: exchange.talon))
         model.send(.declareContract(player: "north", contract: GameContract(6, .suit(.spades))))
         model.send(.whist(player: "east", call: .whist))
-        model.send(.whist(player: "south", call: .whist))
+        model.send(.whist(player: "south", call: defenderMode == nil ? .whist : .pass))
+        if let defenderMode { model.send(.chooseDefenderMode(player: "east", mode: defenderMode)) }
+    }
+
+    func testDelegatedPasserDoesNotConfirmTricksButClosedPasserDoes() throws {
+        for mode in [DefenderPlayMode.open, .closed] {
+            let model = try makeModel(viewerPolicy: .pinned("south"))
+            driveToPlay(model, defenderMode: mode)
+            model.send(.playCard(player: "north", card: Card(.spades, .ace)))
+            model.send(.playCard(player: "east", card: Card(.spades, .seven)))
+            model.send(.playCard(player: "south", card: Card(.clubs, .seven)))
+            XCTAssertNil(model.lastError)
+            XCTAssertEqual(model.pendingAdvance != nil, mode == .closed)
+        }
+    }
+
+    func testOnlyLegalCardPlaysOnceThenHoldsUntilTap() throws {
+        let model = try makeModel(viewerPolicy: .pinned("east"))
+        driveToPlay(model)
+        XCTAssertNil(ForcedCardTurn(model.projection()))
+        model.send(.playCard(player: "north", card: Card(.spades, .ace)))
+        XCTAssertNil(ForcedCardTurn(model.projection()), "East still has two spades")
+        model.send(.playCard(player: "east", card: Card(.spades, .seven)))
+        model.send(.playCard(player: "south", card: Card(.clubs, .seven)))
+        model.advance()
+        model.send(.playCard(player: "north", card: Card(.spades, .king)))
+        let only = try XCTUnwrap(ForcedCardTurn(model.projection()))
+        XCTAssertEqual(only.play.card, Card(.spades, .eight))
+        model.sendForcedCard(only)
+        XCTAssertNil(model.lastError)
+        XCTAssertTrue(only.isAcknowledged(by: model.projection()))
+        XCTAssertNotNil(model.pendingAdvance, "An active player's automatic play waits for one tap")
+        let sequence = model.projection().sequence
+        model.advance()
+        model.sendForcedCard(only)
+        XCTAssertEqual(model.projection().sequence, sequence, "A stale automatic move cannot replay")
+        XCTAssertNil(model.pendingAdvance)
     }
 
     /// Drives the scripted deal into a misère, where every seat at the table
@@ -55,6 +91,57 @@ final class GameViewModelTapAdvanceTests: AppTestCase {
 
         XCTAssertNil(model.pendingAdvance,
                      "all-human mid-trick play should not freeze the felt — the device passes naturally")
+    }
+
+    func testDefenderCannotInspectMisereDeclarerEvenWithRevealPreference() throws {
+        let model = try makeModel(viewerPolicy: .pinned("east"))
+        model.botMoveDelay = .seconds(60)
+        model.botStrategies = ["north": InertStrategy(), "south": InertStrategy()]
+        driveToMiserePlay(model)
+        XCTAssertFalse(model.canInspectSeats)
+        model.inspectSeat("north")
+        XCTAssertEqual(model.selectedViewer, "east")
+        let lead = try XCTUnwrap(model.engine.legalCards(for: "north").first)
+        model.send(.playCard(player: "north", card: lead))
+        let visible = model.displayProjection(revealAll: true)
+        let declarer = try XCTUnwrap(visible.seats.first { $0.player == "north" })
+        XCTAssertEqual(declarer.hand, Array(repeating: .hidden, count: 9))
+        XCTAssertEqual(visible.discard, [.hidden, .hidden])
+        XCTAssertEqual(visible.currentTrick.first?.card, lead)
+        let otherDefender = try XCTUnwrap(visible.seats.first { $0.player == "south" })
+        XCTAssertEqual(otherDefender.hand.compactMap(\.knownCard).count, 10)
+    }
+
+    func testAllBotDemoCanStillInspectAnotherSeat() throws {
+        let model = try makeModel()
+        model.botMoveDelay = .seconds(60)
+        model.botStrategies = ["north": InertStrategy(), "east": InertStrategy(), "south": InertStrategy()]
+        model.startDeal()
+        XCTAssertTrue(model.canInspectSeats)
+        model.inspectSeat("south")
+        XCTAssertEqual(model.displayProjection().viewer, "south")
+        model.inspectSeat("unknown")
+        XCTAssertEqual(model.selectedViewer, "south")
+    }
+
+    func testForcedLastCardClosingTheDealHasOnlyTheTrickConfirmation() throws {
+        let model = try makeModel(viewerPolicy: .followsActor)
+        driveToPlay(model)
+        for _ in 0..<29 {
+            guard case let .playing(play) = model.engine.state else { return XCTFail("Expected card play") }
+            let card = try XCTUnwrap(model.engine.legalCards(for: play.currentPlayer).first)
+            model.send(.playCard(player: play.currentPlayer, card: card))
+            model.advance()
+        }
+        guard case let .playing(last) = model.engine.state else { return XCTFail("Expected last trick") }
+        XCTAssertEqual(model.selectedViewer, last.currentPlayer)
+        let turn = try XCTUnwrap(ForcedCardTurn(model.projection()))
+        model.sendForcedCard(turn)
+        XCTAssertNotNil(model.pendingAdvance?.trickWinner)
+        XCTAssertTrue(turn.isAcknowledged(by: model.projection()))
+        model.advance()
+        XCTAssertNil(model.pendingAdvance)
+        guard case .dealFinished = model.displayProjection().phase else { return XCTFail("Expected scores") }
     }
 
     func testTrickCloseFreezesTheFeltOnAllFourPlays() throws {
@@ -336,13 +423,12 @@ final class GameViewModelTapAdvanceTests: AppTestCase {
     }
 
     func testBotCardPlayDoesNotFreezeWhenViewerIsNext() throws {
-        let model = try makeModel()
+        let model = try makeModel(viewerPolicy: .pinned("south"))
         // Pin the viewer to south so after east (bot) plays second, the
         // viewer is the next actor — the gate must stay quiet because
         // the viewer's own play will be the advance.
         model.botStrategies["east"] = InertStrategy()
         model.botMoveDelay = .seconds(60)
-        model.selectedViewer = "south"
         driveToPlay(model)
 
         // North (declarer) leads. East (bot) follows. Viewer (south) is next.

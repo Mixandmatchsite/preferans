@@ -27,6 +27,7 @@ public struct ProjectionGameScreen<Menu: View>: View {
     public var idleHintActive: Bool
     public var isSpectating: Bool
     public var onSend: (PreferansAction) -> Void
+    var onForcedCard: ((ForcedCardTurn) -> Void)?
     /// Invoked when the user taps the felt during a tap-to-advance pause.
     /// `nil` outside of local play (online tables don't gate per-tap).
     public var onTapToAdvance: (() -> Void)?
@@ -46,6 +47,8 @@ public struct ProjectionGameScreen<Menu: View>: View {
 
     @State private var selectedDiscard: Set<Card> = []
     @State private var selectedPlayCard: Card?
+    @State private var lastAttemptedForcedTurn: ForcedCardTurn?
+    @Environment(\.scenePhase) private var scenePhase
     @State private var talonTakenSequence: Int?
     @State var activeSheet: GameSheetDestination?
     @State var showLeaveConfirm = false
@@ -101,6 +104,18 @@ public struct ProjectionGameScreen<Menu: View>: View {
         CardSuitDisplayOrder(rawValue: cardSuitDisplayOrderRaw) ?? .default
     }
 
+    func automaticCards(enabled: Bool, perform handler: @escaping (ForcedCardTurn) -> Void) -> Self {
+        var screen = self
+        screen.onForcedCard = enabled ? handler : nil
+        return screen
+    }
+
+    private var forcedTurn: ForcedCardTurn? {
+        guard onForcedCard != nil, !isSpectating, pendingAdvance == nil,
+              scenePhase == .active, activeSheet == nil, !showLeaveConfirm else { return nil }
+        return ForcedCardTurn(projection)
+    }
+
     public var body: some View {
         Group {
             if isResultPhase {
@@ -118,6 +133,13 @@ public struct ProjectionGameScreen<Menu: View>: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(UIIdentifiers.screenGame)
+        .task(id: forcedTurn) { @MainActor in
+            guard let turn = forcedTurn, lastAttemptedForcedTurn != turn else { return }
+            do { try await Task.sleep(for: BotPacing.interactive) } catch { return }
+            guard !Task.isCancelled, lastAttemptedForcedTurn != turn else { return }
+            lastAttemptedForcedTurn = turn
+            onForcedCard?(turn)
+        }
         .navigationTitle("")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -285,7 +307,7 @@ public struct ProjectionGameScreen<Menu: View>: View {
                     isDeemphasized: hasOpenOpponentHand && !isOpenHand(seat),
                     lastAction: seatActions[seat.player],
                     roleBadge: seatRoleBadges[seat.player],
-                    seatOrder: seatOrderNumber(for: seat.player),
+                    seatOrder: projection.handNumber(for: seat.player),
                     showsTrickCount: seat.trickCount > 0 || isPlayingPhase,
                     playableCards: playableCards(for: seat.player),
                     selectedCards: selectedCards(for: seat.player),
@@ -558,7 +580,7 @@ public struct ProjectionGameScreen<Menu: View>: View {
                 viewer: projection.viewer,
                 viewerDisplayName: projection.displayName(for: projection.viewer),
                 isSpectating: isSpectating,
-                seatOrder: seatOrderNumber(for: seat.player),
+                seatOrder: projection.handNumber(for: seat.player),
                 roleBadge: seatRoleBadges[seat.player],
                 lastAction: seatActions[seat.player],
                 showsTrickCount: seat.trickCount > 0 || isPlayingPhase,
@@ -599,10 +621,6 @@ public struct ProjectionGameScreen<Menu: View>: View {
 
     private var viewerSeat: SeatProjection? {
         projection.seats.first { $0.player == projection.viewer }
-    }
-
-    private func seatOrderNumber(for player: PlayerID) -> Int? {
-        projection.players.firstIndex(of: player).map { $0 + 1 }
     }
 
     /// Seat whose hand belongs in the bottom fan. Controlled passer hands
@@ -687,6 +705,7 @@ public struct ProjectionGameScreen<Menu: View>: View {
             return
         }
         selectedPlayCard = nil
+        if let turn = ForcedCardTurn(projection) { lastAttemptedForcedTurn = turn }
         onSend(.playCard(player: owner, card: card))
     }
 

@@ -91,6 +91,8 @@ public enum AppIdentifiers {
 /// UserDefaults keys for settings persisted across launches. Centralised
 /// so a typo can't silently bind a toggle to a key nothing reads.
 public enum SettingsKeys {
+    public static let iPadScoreSidebar = "settings.iPadScoreSidebar"
+
     /// App-wide appearance, applied immediately without changing game state.
     public static let appTheme = "settings.appTheme"
 

@@ -49,6 +49,8 @@ public struct ProjectionGameScreen<Menu: View>: View {
     @State private var talonTakenSequence: Int?
     @State var activeSheet: GameSheetDestination?
     @State var showLeaveConfirm = false
+    @AppStorage(SettingsKeys.iPadScoreSidebar) var isScoreSidebarOpen = false
+    @Environment(\.accessibilityReduceMotion) var reduceSidebarMotion
     @AppStorage(SettingsKeys.cardSuitDisplayOrder) private var cardSuitDisplayOrderRaw: String = CardSuitDisplayOrder.default.rawValue
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -381,9 +383,16 @@ public struct ProjectionGameScreen<Menu: View>: View {
     }
 
     private func regularSplitBody(split: TableLayoutModel.RegularSplit) -> some View {
-        HStack(alignment: .top, spacing: split.spacing) {
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+        let canToggle = UIDevice.current.userInterfaceIdiom == .pad
+        #else
+        let canToggle = false
+        #endif
+        let showPanel = !canToggle || isScoreSidebarOpen
+        let tableWidth = showPanel ? split.tableWidth : split.totalWidth
+        return HStack(alignment: .top, spacing: split.spacing) {
             VStack(spacing: 0) {
-                headerStrip
+                headerStripWithSidebarToggle(canToggle)
                     .padding(.horizontal, 12)
                     .padding(.top, 6)
                     .padding(.bottom, 8)
@@ -398,24 +407,29 @@ public struct ProjectionGameScreen<Menu: View>: View {
                         .denseTableDynamicType()
                 }
                 if shouldShowActionBar {
-                    actionBar(availableChoiceWidth: max(0, split.tableWidth - 24))
+                    actionBar(availableChoiceWidth: max(0, tableWidth - 24))
                 }
             }
-            .frame(width: split.tableWidth)
-            ScrollView {
-                ScoreBoardView(
-                    score: projection.score,
-                    rules: projection.rules,
-                    presentation: .feltSidebar,
-                    displayName: projection.displayName(for:)
-                )
-            }
+            .frame(width: tableWidth)
+            if showPanel {
+                ScrollView {
+                    ScoreBoardView(
+                        score: projection.score,
+                        rules: projection.rules,
+                        presentation: .feltSidebar,
+                        displayName: projection.displayName(for:)
+                    )
+                }
                 .scrollIndicators(.hidden)
                 .frame(width: split.sidebarWidth)
                 .denseTableDynamicType()
+                .accessibilityIdentifier(UIIdentifiers.scoreSidebar)
+                .transition(.move(edge: .trailing))
+            }
         }
         .padding(.vertical, 16)
-        .padding(.trailing, split.trailingInset)
+        .padding(.trailing, showPanel ? split.trailingInset : 0)
+        .clipped()
     }
 
     /// Narrow iPad windows give the full viewport to play. The header opens

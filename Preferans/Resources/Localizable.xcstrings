@@ -5534,6 +5534,22 @@
         }
       }
     },
+    "Hide score panel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Hide score panel" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Скрыть панель счёта" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Сховати панель рахунку" } }
+      }
+    },
+    "Show score panel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Show score panel" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Показать панель счёта" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Показати панель рахунку" } }
+      }
+    },
     "Scoresheet": {
       "comment": "Toolbar button / sheet title — pulka scoring view.",
       "extractionState": "manual",

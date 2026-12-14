@@ -80,6 +80,34 @@ final class PreferansUITests: XCTestCase {
         robot.waitForElement(UIIdentifiers.Panel.bidding.rawValue)
     }
 
+    func testWideIPadScorePanelCanBePinnedAndCollapsed() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        let orientation = XCUIDevice.shared.orientation
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = orientation }
+        let app = launchedApp()
+        let robot = MatchUIRobot(app: app)
+        robot.startLocalTable()
+        robot.waitForPhase("Ready")
+        let toggle = app.buttons[UIIdentifiers.toggleScoreSidebar]
+        let sidebar = app.scrollViews[UIIdentifiers.scoreSidebar]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 3))
+        XCTAssertFalse(sidebar.exists)
+        let fullWidthButtonX = toggle.frame.midX
+        toggle.tap()
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 3))
+        XCTAssertLessThan(toggle.frame.midX, fullWidthButtonX - 200)
+
+        app.terminate()
+        app.launch()
+        robot.startLocalTable()
+        robot.waitForPhase("Ready")
+        XCTAssertTrue(sidebar.exists)
+        toggle.tap()
+        XCTAssertTrue(sidebar.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(toggle.frame.midX, fullWidthButtonX, accuracy: 3)
+    }
+
     func testFourPlayerRosterAddsSeat() {
         let app = launchedApp()
         let robot = MatchUIRobot(app: app)

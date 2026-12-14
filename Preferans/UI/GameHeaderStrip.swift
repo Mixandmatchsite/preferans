@@ -9,6 +9,10 @@ import PreferansEngine
 
 extension ProjectionGameScreen {
     var headerStrip: some View {
+        headerStripWithSidebarToggle(false)
+    }
+
+    func headerStripWithSidebarToggle(_ showsToggle: Bool) -> some View {
         HStack(alignment: .center, spacing: 8) {
             phaseChip
             Spacer(minLength: 8)
@@ -22,6 +26,18 @@ extension ProjectionGameScreen {
                     leaveButton
                 }
                 overflowMenu
+                if showsToggle {
+                    TableIconButton(
+                        systemImage: isScoreSidebarOpen ? "chevron.right.square" : "sidebar.right",
+                        tint: isScoreSidebarOpen ? theme.accentStrong : theme.textPrimary,
+                        accessibilityLabel: isScoreSidebarOpen ? Text("Hide score panel") : Text("Show score panel"),
+                        accessibilityID: UIIdentifiers.toggleScoreSidebar
+                    ) {
+                        withAnimation(reduceSidebarMotion ? nil : .easeInOut(duration: 0.22)) {
+                            isScoreSidebarOpen.toggle()
+                        }
+                    }
+                }
             }
         }
         .alert(

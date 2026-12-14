@@ -58,6 +58,13 @@ jobs:
           path: Vendor/card-game-core
           token: ${{ secrets.CARD_GAME_CORE_READ_TOKEN }}
           persist-credentials: false
+      - name: Provide an offline Firebase plist for the simulator build
+        run: |
+          plist=Preferans/Resources/GoogleService-Info.plist
+          test ! -e "$plist"
+          plutil -create xml1 "$plist"
+          plutil -insert PROJECT_ID -string ci-offline "$plist"
+          plutil -lint "$plist"
       - name: Resolve Xcode packages
         # The release lockfiles come from Xcode 27; Swift 6.3 can resolve a different package identity.
         run: |

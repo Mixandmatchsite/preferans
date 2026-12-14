@@ -30,8 +30,10 @@ node AppStore/Analytics/fetch-config.mjs
 ```
 
 Do not commit service-account keys, OAuth tokens or signing credentials. The
-example plist is not a working configuration. On CI, restore the actual plist
-from a protected CI secret before Xcode builds. Configuration failure is visible
+example plist is not a working configuration. The CodeQL simulator build
+creates a non-production plist with only a dummy project ID so Xcode can copy
+the resource without enabling analytics. For release builds and analytics QA,
+restore the real plist from a protected source before building. Configuration failure is visible
 in Settings and does not prevent playing. The helper does not expand OAuth
 scopes, enable APIs or change Google account permissions. GA4 Admin API calls
 were not available with the current CLI scopes; reporting definitions were

@@ -29,6 +29,7 @@ struct MatchUIDriver {
                     // deals open from .dealFinished after the previous deal's
                     // last play.
                     let entryPhase = dealIndex == 0 ? "Ready" : "Deal complete"
+                    if dealIndex > 0 { robot.tapIfPresent(UIIdentifiers.dealShowResult) }
                     robot.waitForPhase(entryPhase)
                     robot.startNextDeal()
                 },
@@ -46,6 +47,7 @@ struct MatchUIDriver {
             XCTFail("Internal engine did not reach gameOver after \(script.deals.count) deals; got \(engine.state.description).")
             return
         }
+        robot.tapIfPresent(UIIdentifiers.dealShowResult)
         XCTAssertTrue(robot.isMatchOver(),
                       "UI did not display the game-over panel after the final deal.")
         XCTAssertEqual(robot.gameOverDealsPlayed(), summary.dealsPlayed,

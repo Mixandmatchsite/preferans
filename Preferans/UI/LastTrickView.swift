@@ -7,6 +7,7 @@ struct LastTrickView: View {
 
     var projection: PlayerGameProjection
     var trick: Trick
+    var number: Int? = nil
 
     var body: some View {
         VStack(spacing: 18) {
@@ -15,7 +16,18 @@ struct LastTrickView: View {
                     .font(.headline.weight(.heavy))
                     .foregroundStyle(theme.accentStrong)
                     .multilineTextAlignment(.center)
-                EyebrowLabel(Text("Last trick"), tone: .secondary, weight: .bold, tracking: 1.1)
+                if let number {
+                    HStack {
+                        Text("Trick")
+                        Text(verbatim: String(number))
+                        Text(verbatim: "·")
+                        Text("\(projection.displayName(for: trick.leader)) led")
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(theme.textSecondary)
+                } else {
+                    EyebrowLabel(Text("Last trick"), tone: .secondary, weight: .bold, tracking: 1.1)
+                }
             }
             HStack(alignment: .bottom, spacing: 12) {
                 ForEach(Array(trick.tablePlays.enumerated()), id: \.offset) { _, play in
@@ -34,7 +46,7 @@ struct LastTrickView: View {
         return VStack(spacing: 8) {
             CardView(
                 card: .known(play.card),
-                size: .standard,
+                size: trick.talonLead == nil ? .standard : .compact,
                 region: .trick(seat: play.player)
             )
             .overlay(

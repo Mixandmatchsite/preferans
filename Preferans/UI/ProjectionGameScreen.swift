@@ -31,6 +31,7 @@ public struct ProjectionGameScreen<Menu: View>: View {
     /// Invoked when the user taps the felt during a tap-to-advance pause.
     /// `nil` outside of local play (online tables don't gate per-tap).
     public var onTapToAdvance: (() -> Void)?
+    private let onPlayOutDeal: (() -> Void)?
     /// When non-nil, renders an explicit "Leave table" button in the header
     /// and a "Back to lobby" CTA on the game-over card so the user always
     /// has a one-tap exit.
@@ -69,6 +70,7 @@ public struct ProjectionGameScreen<Menu: View>: View {
         isSpectating: Bool = false,
         onSend: @escaping (PreferansAction) -> Void,
         onTapToAdvance: (() -> Void)? = nil,
+        onPlayOutDeal: (() -> Void)? = nil,
         onLeaveTable: (() -> Void)? = nil,
         leaveTableMessage: LocalizedStringKey = "Your current match will be discarded.",
         onRematch: (() -> Void)? = nil,
@@ -83,6 +85,7 @@ public struct ProjectionGameScreen<Menu: View>: View {
         self.isSpectating = isSpectating
         self.onSend = onSend
         self.onTapToAdvance = onTapToAdvance
+        self.onPlayOutDeal = onPlayOutDeal
         self.onLeaveTable = onLeaveTable
         self.leaveTableMessage = leaveTableMessage
         self.onRematch = onRematch
@@ -118,8 +121,10 @@ public struct ProjectionGameScreen<Menu: View>: View {
 
     public var body: some View {
         Group {
-            if isResultPhase {
-                resultBody
+            if let finishedDeal {
+                DealReveal(result: finishedDeal, projection: projection, order: cardSuitDisplayOrder) {
+                    resultBody
+                }
             } else {
                 switch layoutPolicy {
                 case .phoneLandscape:
@@ -202,12 +207,15 @@ public struct ProjectionGameScreen<Menu: View>: View {
                         .accessibilityElement(children: .contain)
                         .accessibilityIdentifier(UIIdentifiers.Panel.dealFinished.rawValue)
                     } else if case let .gameOver(summary) = projection.phase {
-                        GameOverCard(
-                            summary: summary,
-                            displayName: projection.displayName(for:),
-                            onRematch: onRematch,
-                            onLeaveTable: onLeaveTable
-                        )
+                        VStack {
+                            GameOverCard(
+                                summary: summary,
+                                displayName: projection.displayName(for:),
+                                onRematch: onRematch,
+                                onLeaveTable: onLeaveTable
+                            )
+                            DealDetailsButton(result: summary.lastDeal, projection: projection, order: cardSuitDisplayOrder)
+                        }
                     }
                 }
                 .frame(maxWidth: 960)
@@ -218,10 +226,11 @@ public struct ProjectionGameScreen<Menu: View>: View {
         .feltBackground()
     }
 
-    private var isResultPhase: Bool {
+    private var finishedDeal: DealResult? {
         switch projection.phase {
-        case .dealFinished, .gameOver: true
-        default: false
+        case let .dealFinished(result): result
+        case let .gameOver(summary): summary.lastDeal
+        default: nil
         }
     }
 
@@ -396,7 +405,7 @@ public struct ProjectionGameScreen<Menu: View>: View {
         GeometryReader { geometry in
             let split = TableLayoutModel.RegularSplit(totalWidth: geometry.size.width)
             if split.usesSidebar {
-                regularSplitBody(split: split)
+                regularSplitBody(split: split, size: geometry.size)
             } else {
                 narrowRegularBody(width: geometry.size.width)
             }
@@ -404,7 +413,7 @@ public struct ProjectionGameScreen<Menu: View>: View {
         .feltBackground()
     }
 
-    private func regularSplitBody(split: TableLayoutModel.RegularSplit) -> some View {
+    private func regularSplitBody(split: TableLayoutModel.RegularSplit, size: CGSize) -> some View {
         #if os(iOS) && !targetEnvironment(macCatalyst)
         let canToggle = UIDevice.current.userInterfaceIdiom == .pad
         #else
@@ -412,6 +421,7 @@ public struct ProjectionGameScreen<Menu: View>: View {
         #endif
         let showPanel = !canToggle || isScoreSidebarOpen
         let tableWidth = showPanel ? split.tableWidth : split.totalWidth
+        let wideHands = !showPanel && isPlayingPhase ? WideHandLayout(size: size) : nil
         return HStack(alignment: .top, spacing: split.spacing) {
             VStack(spacing: 0) {
                 headerStripWithSidebarToggle(canToggle)
@@ -433,6 +443,7 @@ public struct ProjectionGameScreen<Menu: View>: View {
                 }
             }
             .frame(width: tableWidth)
+            .environment(\.wideHandLayout, wideHands)
             if showPanel {
                 ScrollView {
                     ScoreBoardView(
@@ -449,7 +460,8 @@ public struct ProjectionGameScreen<Menu: View>: View {
                 .transition(.move(edge: .trailing))
             }
         }
-        .padding(.vertical, 16)
+        .padding(.top, 16)
+        .padding(.bottom, wideHands == nil ? 16 : 0)
         .padding(.trailing, showPanel ? split.trailingInset : 0)
         .clipped()
     }
@@ -512,6 +524,7 @@ public struct ProjectionGameScreen<Menu: View>: View {
     /// the screen's primary affordance: the deal-summary card (Next deal),
     /// the idle Deal CTA, or the inline game-over standings card.
     private var shouldShowActionBar: Bool {
+        if onPlayOutDeal != nil { return true }
         if pendingAdvance != nil { return false }
         if isDealFinishedPhase { return false }
         if shouldShowCenterDealCTA { return false }
@@ -524,15 +537,25 @@ public struct ProjectionGameScreen<Menu: View>: View {
         )
     }
 
+    @ViewBuilder
     private func actionBar(availableChoiceWidth: CGFloat? = nil) -> some View {
-        ActionBarView(
-            projection: projection,
-            selectedDiscard: selectedDiscard,
-            selectedPlayCard: selectedPlayCard,
-            onSend: onSend,
-            onPlaySelected: playSelectedCard,
-            availableChoiceWidth: availableChoiceWidth
-        )
+        if let onPlayOutDeal {
+            Button(action: onPlayOutDeal) {
+                Label("Play out now", systemImage: "forward.end.fill")
+            }
+            .buttonStyle(.feltSecondary)
+            .accessibilityIdentifier(UIIdentifiers.playOutDeal)
+            .padding(.vertical, 4)
+        } else {
+            ActionBarView(
+                projection: projection,
+                selectedDiscard: selectedDiscard,
+                selectedPlayCard: selectedPlayCard,
+                onSend: onSend,
+                onPlaySelected: playSelectedCard,
+                availableChoiceWidth: availableChoiceWidth
+            )
+        }
     }
 
     /// Hand rail visibility. The rail is purely decorative when the viewer

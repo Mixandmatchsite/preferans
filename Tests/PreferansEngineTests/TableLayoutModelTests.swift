@@ -4,6 +4,26 @@ import CardGameUI
 import PreferansEngine
 
 final class TableLayoutModelTests: XCTestCase {
+    func testWideHandsFitTabletAndReserveTrickLane() throws {
+        XCTAssertNil(WideHandLayout(size: CGSize(width: 820, height: 1100)))
+        XCTAssertNil(WideHandLayout(size: CGSize(width: 1024, height: 600)))
+        for size in [CGSize(width: 1024, height: 700), CGSize(width: 1194, height: 790),
+                     CGSize(width: 1366, height: 970)] {
+            let hands = try XCTUnwrap(WideHandLayout(size: size))
+            let card = CardView.Size.large.dimensions
+            XCTAssertGreaterThan(hands.viewerScale, 1.4)
+            XCTAssertLessThan(10 * card.width * hands.viewerScale, size.width - 24)
+            XCTAssertGreaterThan(hands.opponentScale, 1.15)
+            let felt = CGSize(width: size.width - 32, height: size.height * 0.5)
+            let left = hands.opponentFrame(left: true, in: felt)
+            let right = hands.opponentFrame(left: false, in: felt)
+            XCTAssertGreaterThan(right.minX - left.maxX, 2.8 * card.width)
+            XCTAssertTrue(CGRect(origin: .zero, size: felt).contains(left))
+            XCTAssertTrue(CGRect(origin: .zero, size: felt).contains(right))
+            XCTAssertGreaterThan(left.width, 4 * card.width * hands.opponentScale)
+        }
+    }
+
     func testIPadSplitViewKeepsTabletCompositionEvenWithCompactWidth() {
         XCTAssertEqual(
             ProjectionGameLayoutPolicy.resolve(

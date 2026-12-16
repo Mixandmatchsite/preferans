@@ -38,6 +38,44 @@ public final class GameViewModel: ObservableObject {
     /// drift on the same number.
     public var botMoveDelay: Duration = BotPacing.interactive
 
+    enum DelegatedPlayback: Equatable {
+        case choosing(whister: PlayerID)
+        case watching
+        case playingOut
+    }
+
+    @Published private(set) var delegatedPlayback: DelegatedPlayback?
+
+    private var currentBotDelay: Duration {
+        switch delegatedPlayback {
+        case .watching: max(botMoveDelay, BotPacing.watchedCard)
+        case .playingOut: BotPacing.instant
+        default: botMoveDelay
+        }
+    }
+
+    func watchDeal() {
+        guard case .choosing = delegatedPlayback else { return }
+        delegatedPlayback = .watching
+        scheduleBotIfNeeded()
+    }
+
+    func playOutDeal() {
+        guard case .playing = engine.state, delegatedPlayback != nil, delegatedPlayback != .playingOut else { return }
+        delegatedPlayback = .playingOut
+        clearAdvanceGate()
+        scheduleBotIfNeeded()
+    }
+
+    private func offerDelegatedPlayback() {
+        guard case .pinned = viewerPolicy, !isViewingBot,
+              case let .playing(play) = engine.state else { return }
+        let whister = engine.controllingActor(of: selectedViewer)
+        guard whister != selectedViewer,
+              play.activePlayers.allSatisfy({ isBotSeat(engine.controllingActor(of: $0)) }) else { return }
+        delegatedPlayback = .choosing(whister: whister)
+    }
+
     /// When true (the production default), card-play events pause the UI
     /// until the human viewer taps to advance. Disabled by UI tests and by
     /// the all-bots Watch demo, where there's no human to tap.
@@ -52,8 +90,10 @@ public final class GameViewModel: ObservableObject {
     /// When non-nil, the table is paused on a beat the human just observed
     /// (their card landing, a bot's reply, a trick completing). The UI
     /// reads ``displayProjection(revealAll:)`` to render the frozen frame
-    /// and waits for ``advance()`` to move on.
+    /// until a tap or the delegated-hand timer resumes play.
     @Published public private(set) var pendingAdvance: PendingAdvance?
+
+    var requiresAdvanceTap: Bool { pendingAdvance != nil && automaticAdvanceTask == nil }
 
     /// Becomes true once the gate has been up for ``idleHintDelay``. Reset
     /// on every advance and on every action.
@@ -61,6 +101,7 @@ public final class GameViewModel: ObservableObject {
 
     private var pendingBotTask: Task<Void, Never>?
     private var idleHintTask: Task<Void, Never>?
+    private var automaticAdvanceTask: Task<Void, Never>?
     var analyticsContext: AnalyticsGameContext?
     var analytics: AppAnalytics = .shared
     private var analyticsRevision = 0
@@ -120,13 +161,31 @@ public final class GameViewModel: ObservableObject {
                 preProjection: preProjection,
                 publicTalonBeforeAction: publicTalonBeforeAction
             ) ?? (tapToAdvanceEnabled ? forcedTurn?.acknowledgementHold : nil)
-            if let pending = hold, !viewerDelegatedHand {
+            // Decide whether to hold the final trick before resetting the deal's pace.
+            for event in events {
+                switch event {
+                case .playStarted: offerDelegatedPlayback()
+                case .dealScored: delegatedPlayback = nil
+                default: break
+                }
+            }
+            clearAdvanceGate()
+            if let pending = hold {
                 pendingAdvance = pending
-                startIdleHintTimer()
                 pendingBotTask?.cancel()
                 pendingBotTask = nil
+                if viewerDelegatedHand, pending.trickWinner != nil {
+                    automaticAdvanceTask = Task { [weak self, clock] in
+                        do { try await clock.sleep(for: BotPacing.delegatedTrickHold) }
+                        catch { return }
+                        guard !Task.isCancelled, let self else { return }
+                        self.clearAdvanceGate()
+                        self.scheduleBotIfNeeded()
+                    }
+                } else {
+                    startIdleHintTimer()
+                }
             } else {
-                clearAdvanceGate()
                 scheduleBotIfNeeded()
             }
         } catch let error as PreferansError {
@@ -141,12 +200,14 @@ public final class GameViewModel: ObservableObject {
     /// Resume the table after a tap-to-advance pause. Drops the freeze
     /// and lets the next bot move (if any) schedule.
     public func advance() {
-        guard pendingAdvance != nil else { return }
+        guard requiresAdvanceTap else { return }
         clearAdvanceGate()
         scheduleBotIfNeeded()
     }
 
     private func clearAdvanceGate() {
+        automaticAdvanceTask?.cancel()
+        automaticAdvanceTask = nil
         pendingAdvance = nil
         idleHintActive = false
         idleHintTask?.cancel()
@@ -174,9 +235,8 @@ public final class GameViewModel: ObservableObject {
     }
 
     /// Build the pause descriptor for a freshly-applied action, or `nil`
-    /// when the table should keep moving without a tap. The gate fires
-    /// only on beats the viewer needs to explicitly acknowledge before the
-    /// engine sweeps the table or hides public information:
+    /// when the table should keep moving. Delegated hands use a timed
+    /// hold instead of requiring a tap on completed tricks:
     ///
     /// * a completed trick (any closing card),
     /// * the prikup being revealed when the viewer isn't the declarer.
@@ -193,7 +253,7 @@ public final class GameViewModel: ObservableObject {
         preProjection: PlayerGameProjection,
         publicTalonBeforeAction: [ProjectedCard]
     ) -> PendingAdvance? {
-        guard tapToAdvanceEnabled else { return nil }
+        guard tapToAdvanceEnabled, delegatedPlayback != .playingOut else { return nil }
         // Watch-bots demo / all-bot table: no human to tap, just cascade.
         guard !isBotSeat(selectedViewer) else { return nil }
         if let hold = AdvancePresentation.completedTrickHold(
@@ -324,6 +384,10 @@ public final class GameViewModel: ObservableObject {
     /// supersedes any in-flight decision.
     private func scheduleBotIfNeeded() {
         pendingBotTask?.cancel()
+        if case .choosing = delegatedPlayback {
+            pendingBotTask = nil
+            return
+        }
         guard pendingAdvance == nil else {
             pendingBotTask = nil
             return
@@ -342,13 +406,24 @@ public final class GameViewModel: ObservableObject {
             return
         }
         let snap = engine.snapshot
-        let delay = botMoveDelay
+        let localPlayer = isViewingBot ? nil : selectedViewer
+        let delay = currentBotDelay
         pendingBotTask = Task { [weak self, clock] in
             if delay > .zero {
                 try? await clock.sleep(for: delay)
             }
             if Task.isCancelled { return }
-            let candidate = await strategy.decision(snapshot: snap, viewer: decider)
+            let candidate: StrategyDecision?
+            if let localPlayer, case let .playing(play) = snap.state,
+               play.pendingSettlement?.proposer == localPlayer,
+               let bot = strategy as? HeuristicStrategy,
+               let acceptance = await bot.respondToLocalClaim(
+                   snapshot: snap, declarer: localPlayer, whister: decider
+               ) {
+                candidate = acceptance
+            } else {
+                candidate = await strategy.decision(snapshot: snap, viewer: decider)
+            }
             guard !Task.isCancelled,
                   let decision = BotDecisionRecovery.recover(
                       candidate,
@@ -361,7 +436,7 @@ public final class GameViewModel: ObservableObject {
                 // computing. Comparing only DealState would allow a delayed
                 // decision to cross a score/match boundary that happened to
                 // retain the same phase shape.
-                guard let self, self.engine.snapshot == snap else { return }
+                guard !Task.isCancelled, let self, self.engine.snapshot == snap else { return }
                 if let explanation = decision.explanation {
                     self.botInsights.append(explanation)
                     if self.botInsights.count > 24 {

@@ -2,8 +2,41 @@ import XCTest
 import CardGameUI
 @testable import PreferansApp
 import PreferansEngine
+@testable import PreferansEngineTestSupport
 
 final class DealSummaryPresentationTests: XCTestCase {
+    func testReviewPreservesAndReconstructsTheActualDiscard() throws {
+        var engine = try PreferansEngine(players: ["north", "east", "south"], firstDealer: "north")
+        try engine.startDeal(deck: Deck.standard32)
+        let contract = GameContract(6, .suit(.clubs))
+        try EngineTestDriver.driveAuctionWinning(engine: &engine, declarer: "east", bid: .game(contract))
+        guard case let .awaitingDiscard(exchange) = engine.state else { return XCTFail("Expected discard") }
+        let original = try XCTUnwrap(exchange.hands["east"])
+        let discard = Array(original.prefix(2))
+        _ = try engine.apply(.discard(player: "east", cards: discard))
+        _ = try engine.apply(.declareContract(player: "east", contract: contract))
+        try EngineTestDriver.forceWhist(engine: &engine)
+        try EngineTestDriver.playOut(engine: &engine, policy: .lowestLegal)
+        guard case let .dealFinished(result) = engine.state else { return XCTFail("Expected result") }
+        XCTAssertTrue(result.shouldRevealCards)
+        XCTAssertEqual(result.exchange?.declarer, "east")
+        XCTAssertEqual(result.reviewTalon, exchange.talon)
+        XCTAssertEqual(Set(result.reviewDiscard), Set(discard))
+        XCTAssertEqual(result.completedTricks.count, 10)
+        XCTAssertEqual(result.completedTricks.map(\.leader), result.completedTricks.compactMap { $0.plays.first?.player })
+        let data = try JSONEncoder().encode(result)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        json.removeValue(forKey: "exchange")
+        let legacy = try JSONDecoder().decode(DealResult.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertNil(legacy.exchange)
+        XCTAssertEqual(Set(legacy.reviewDiscard), Set(discard))
+        XCTAssertEqual(Set(legacy.reviewTalon), Set(exchange.talon))
+        let incomplete = DealResult(kind: legacy.kind, activePlayers: legacy.activePlayers,
+                                    trickCounts: legacy.trickCounts, completedTricks: Array(legacy.completedTricks.prefix(3)),
+                                    scoreDelta: legacy.scoreDelta, initialHands: legacy.initialHands)
+        XCTAssertTrue(incomplete.reviewDiscard.isEmpty)
+    }
+
     func testDeclarerIsDerivedForContractResults() {
         let contract = GameContract(6, .suit(.spades))
 

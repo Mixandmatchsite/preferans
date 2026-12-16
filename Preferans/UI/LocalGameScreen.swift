@@ -4,6 +4,7 @@ import PreferansEngine
 
 public struct LocalGameScreen: View {
     @ObservedObject public var model: GameViewModel
+    @Environment(\.tableTheme) private var theme
     @AppStorage(SettingsKeys.revealAllHands) private var revealAllHands = false
 
     /// When non-nil, surfaces a "Leave table" affordance in the game header
@@ -25,8 +26,38 @@ public struct LocalGameScreen: View {
     }
 
     public var body: some View {
+        Group {
+            if model.delegatedPlayback == .playingOut {
+                ProgressView("Playing out the deal…")
+                    .tint(theme.accentStrong)
+                    .foregroundStyle(theme.textPrimary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .feltBackground()
+            } else {
+                table
+                    .disabled(isChoosingPlayback)
+                    .accessibilityHidden(isChoosingPlayback)
+                    .overlay {
+                        if case let .choosing(whister) = model.delegatedPlayback {
+                            playbackChoice(whister: whister.rawValue)
+                        }
+                    }
+            }
+        }
+        .overlay(alignment: .top) {
+            if let error = model.displayableError {
+                ErrorCapsule(Text(verbatim: error), accessibilityID: UIIdentifiers.errorBanner)
+                    .padding(.top, 8)
+            }
+        }
+        .onAppear { AppAnalytics.shared.track(.screen(.localTable)) }
+    }
+
+    private var table: some View {
         let projection = model.displayProjection(revealAll: revealAllHands)
-        ProjectionGameScreen(
+        let advance: (() -> Void)? = model.requiresAdvanceTap ? { model.advance() } : nil
+        let playOut: (() -> Void)? = model.delegatedPlayback == .watching ? { model.playOutDeal() } : nil
+        return ProjectionGameScreen(
             projection: projection,
             eventLog: model.eventLog,
             recentEvents: model.recentEvents,
@@ -35,7 +66,8 @@ public struct LocalGameScreen: View {
             idleHintActive: model.idleHintActive,
             isSpectating: model.isViewingBot,
             onSend: model.sendUserAction,
-            onTapToAdvance: model.advance,
+            onTapToAdvance: advance,
+            onPlayOutDeal: playOut,
             onLeaveTable: onLeaveTable,
             onRematch: onRematch
         ) {
@@ -61,13 +93,49 @@ public struct LocalGameScreen: View {
         .automaticCards(enabled: model.viewerPolicy != .followsActor) { turn in
             model.sendForcedCard(turn)
         }
-        .overlay(alignment: .top) {
-            if let error = model.displayableError {
-                ErrorCapsule(Text(verbatim: error), accessibilityID: UIIdentifiers.errorBanner)
-                    .padding(.top, 8)
+    }
+
+    private var isChoosingPlayback: Bool {
+        if case .choosing = model.delegatedPlayback { return true }
+        return false
+    }
+
+    private func playbackChoice(whister: String) -> some View {
+        let panel = VStack(spacing: 12) {
+            Text("\(whister) plays both hands")
+                .font(.headline)
+                .foregroundStyle(theme.textPrimary)
+            Text("You passed. Watch the cards or go straight to the deal review.")
+                .font(.subheadline)
+                .foregroundStyle(theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(action: model.playOutDeal) {
+                Label("Play out now", systemImage: "forward.end.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.feltPrimary)
+            .accessibilityIdentifier(UIIdentifiers.playOutDeal)
+            Button(action: model.watchDeal) {
+                Label("Watch play", systemImage: "eye.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.feltSecondary)
+            .accessibilityIdentifier(UIIdentifiers.watchDeal)
+        }
+        .multilineTextAlignment(.center)
+        .padding(20)
+        .frame(maxWidth: 380)
+        .background(theme.backgroundMid, in: RoundedRectangle(cornerRadius: TableTheme.Radius.md))
+        .overlay(RoundedRectangle(cornerRadius: TableTheme.Radius.md).strokeBorder(theme.accentStrong.opacity(0.4)))
+        .padding(.horizontal, 16)
+        .accessibilityAddTraits(.isModal)
+        return ZStack {
+            theme.shade.opacity(0.42).ignoresSafeArea()
+            ViewThatFits(in: .vertical) {
+                panel.fixedSize(horizontal: false, vertical: true)
+                ScrollView { panel.padding(.vertical, 8) }
             }
         }
-        .onAppear { AppAnalytics.shared.track(.screen(.localTable)) }
     }
 
 }

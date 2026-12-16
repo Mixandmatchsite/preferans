@@ -1531,21 +1531,21 @@
       }
     },
     "bot.insight.forcedSettlement" : {
-      "comment" : "Bot explanation after accepting a forced settlement.",
+      "comment" : "Bot explanation after verifying a settlement.",
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "The remaining tricks are forced, so I accepted the result." } },
-        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Оставшиеся взятки определены, поэтому я принял результат." } },
-        "uk" : { "stringUnit" : { "state" : "translated", "value" : "Решту взяток визначено, тому я прийняв результат." } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "I verified the proposed trick count and accepted it." } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Я проверил предложенное число взяток и согласился." } },
+        "uk" : { "stringUnit" : { "state" : "translated", "value" : "Я перевірив запропоновану кількість взяток і погодився." } }
       }
     },
     "bot.insight.contestSettlement" : {
       "comment" : "Bot explanation after rejecting a speculative settlement.",
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "A playable line remains, so I chose to continue." } },
-        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Ещё есть игровой шанс, поэтому я решил продолжить." } },
-        "uk" : { "stringUnit" : { "state" : "translated", "value" : "Ще є ігровий шанс, тому я вирішив продовжити." } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "I couldn't confirm that trick count, so I chose to play on." } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Не удалось подтвердить это число взяток, поэтому я решил продолжить игру." } },
+        "uk" : { "stringUnit" : { "state" : "translated", "value" : "Не вдалося підтвердити цю кількість взяток, тому я вирішив продовжити гру." } }
       }
     },
     "rules.reference.title" : {
@@ -4306,6 +4306,94 @@
             "value": "Підтвердити знос"
           }
         }
+      }
+    },
+    "Opening hands" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Opening hands" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Карты при раздаче" } },
+        "uk" : { "stringUnit" : { "state" : "translated", "value" : "Карти на роздачі" } }
+      }
+    },
+    "Show result" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show result" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Показать результат" } },
+        "uk" : { "stringUnit" : { "state" : "translated", "value" : "Показати результат" } }
+      }
+    },
+    "Deal details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Deal details" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Детали раздачи" } },
+        "uk" : { "stringUnit" : { "state" : "translated", "value" : "Деталі роздачі" } }
+      }
+    },
+    "Trick history" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Trick history" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "История взяток" } },
+        "uk" : { "stringUnit" : { "state" : "translated", "value" : "Історія взяток" } }
+      }
+    },
+    "%@ led" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ led" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Первый ход: %@" } },
+        "uk" : { "stringUnit" : { "state" : "translated", "value" : "Перший хід: %@" } }
+      }
+    },
+    "Remaining tricks agreed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remaining tricks agreed" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Остальные взятки распределены по договорённости" } },
+        "uk" : { "stringUnit" : { "state" : "translated", "value" : "Решту взяток розподілено за згодою гравців" } }
+      }
+    },
+    "%@ plays both hands" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ plays both hands" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "%@ играет за обоих защитников" } },
+        "uk" : { "stringUnit" : { "state" : "translated", "value" : "%@ грає за обох захисників" } }
+      }
+    },
+    "You passed. Watch the cards or go straight to the deal review." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "You passed. Watch the cards or go straight to the deal review." } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Вы спасовали. Можно посмотреть розыгрыш или сразу перейти к разбору раздачи." } },
+        "uk" : { "stringUnit" : { "state" : "translated", "value" : "Ви спасували. Можна подивитися розіграш або одразу перейти до розбору роздачі." } }
+      }
+    },
+    "Play out now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Play out now" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Быстро доиграть" } },
+        "uk" : { "stringUnit" : { "state" : "translated", "value" : "Швидко дограти" } }
+      }
+    },
+    "Watch play" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Watch play" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Смотреть розыгрыш" } },
+        "uk" : { "stringUnit" : { "state" : "translated", "value" : "Дивитися розіграш" } }
+      }
+    },
+    "Playing out the deal…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Playing out the deal…" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Боты доигрывают раздачу…" } },
+        "uk" : { "stringUnit" : { "state" : "translated", "value" : "Боти дограють роздачу…" } }
       }
     },
     "Deal complete": {
@@ -7778,6 +7866,15 @@
             "value": "%@ взяв взятку"
           }
         }
+      }
+    },
+    "Last trick: %@" : {
+      "comment" : "Winner of the last trick, shown with all three cards before the deal review.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last trick: %@" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Последняя взятка: %@" } },
+        "uk" : { "stringUnit" : { "state" : "translated", "value" : "Остання взятка: %@" } }
       }
     },
     "Last trick": {

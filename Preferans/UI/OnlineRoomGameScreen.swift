@@ -57,7 +57,7 @@ public struct OnlineRoomGameScreen<Coordinator: OnlineGamePresenting>: View {
             guard turn.isAcknowledged(by: next) else { return }
             let frame = coordinator.displayProjection ?? next
             guard case .playing = frame.phase else { return }
-            let hold = coordinator.pendingAdvance ?? turn.acknowledgementHold
+            guard let hold = coordinator.pendingAdvance ?? turn.acknowledgementHold else { return }
             // The coordinator already applied a completed-trick freeze; don't roll its score back twice.
             acknowledgedFrame = coordinator.pendingAdvance == nil ? frame.applyingAdvanceFreeze(hold) : frame
             forcedHold = hold
@@ -141,7 +141,8 @@ public struct OnlineRoomGameScreen<Coordinator: OnlineGamePresenting>: View {
     private func sendForcedCard(_ turn: ForcedCardTurn) {
         guard canSendForcedCard, coordinator.pendingAdvance == nil,
               let current = coordinator.projection, ForcedCardTurn(current) == turn else { return }
-        awaitingForcedPlay = turn
+        // The coordinator already holds the complete last trick on a timer.
+        awaitingForcedPlay = turn.isFinalTrick ? nil : turn
         coordinator.send(turn.action)
     }
 

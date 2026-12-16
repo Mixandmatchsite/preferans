@@ -46,11 +46,10 @@ public struct HeuristicStrategy: PlayerStrategy {
         case let .playing(s):
             if let proposal = s.pendingSettlement {
                 guard snapshot.state.currentActor == viewer else { return nil }
-                // Agree only when the same forced outcome follows from every
-                // hidden deal consistent with this player's information.
-                let forced = (try? PreferansEngine(snapshot: snapshot))?
-                    .forcedSettlement(in: s, knownTo: viewer)
-                return forced == proposal.settlement
+                guard let engine = try? PreferansEngine(snapshot: snapshot) else { return nil }
+                let agrees = engine.forcedSettlement(in: s, knownTo: viewer) == proposal.settlement
+                    || engine.canSettleOpenGame(s, knownTo: viewer)
+                return agrees
                     ? .acceptSettlement(player: viewer)
                     : .rejectSettlement(player: viewer)
             }
@@ -71,6 +70,24 @@ public struct HeuristicStrategy: PlayerStrategy {
             guard let card else { return nil }
             return .playCard(player: controlled, card: card)
         }
+    }
+
+    /// At a local table the human declarer can demonstrate a guaranteed line
+    /// from their own open-table view. Only the verdict goes to the bot.
+    public func respondToLocalClaim(
+        snapshot: PreferansSnapshot, declarer: PlayerID, whister: PlayerID
+    ) async -> StrategyDecision? {
+        guard case let .playing(play) = snapshot.state,
+              case let .game(game) = play.kind, game.declarer == declarer,
+              game.whisters == [whister], snapshot.state.currentActor == whister,
+              play.pendingSettlement?.proposer == declarer,
+              let engine = try? PreferansEngine(snapshot: snapshot),
+              engine.canSettleOpenGame(play, knownTo: declarer)
+        else { return nil }
+        return StrategyDecision(
+            action: .acceptSettlement(player: whister),
+            explanation: BotDecisionExplanation(actor: whister, profile: profile, rationale: .forcedSettlement)
+        )
     }
 
     /// The action is still computed by the single decision path above. This

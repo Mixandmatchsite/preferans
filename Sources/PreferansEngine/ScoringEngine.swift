@@ -33,7 +33,8 @@ struct PreferansScoring {
             kind: .passedOut,
             activePlayers: whist.activePlayers,
             scoreDelta: delta,
-            initialHands: openingHands(from: whist)
+            initialHands: openingHands(from: whist),
+            exchange: .init(declarer: whist.declarer, talon: whist.talon, discard: whist.discard)
         )
     }
 
@@ -57,7 +58,8 @@ struct PreferansScoring {
             kind: .halfWhist(declarer: whist.declarer, contract: whist.contract, halfWhister: halfWhister),
             activePlayers: whist.activePlayers,
             scoreDelta: delta,
-            initialHands: openingHands(from: whist)
+            initialHands: openingHands(from: whist),
+            exchange: .init(declarer: whist.declarer, talon: whist.talon, discard: whist.discard)
         )
     }
 
@@ -71,7 +73,8 @@ struct PreferansScoring {
             kind: .withoutThree(declarer: declaration.declarer, bid: declaration.finalBid),
             activePlayers: declaration.activePlayers,
             scoreDelta: delta,
-            initialHands: openingHands(from: declaration)
+            initialHands: openingHands(from: declaration),
+            exchange: .init(declarer: declaration.declarer, talon: declaration.talon, discard: declaration.discard)
         )
     }
 
@@ -178,6 +181,7 @@ struct PreferansScoring {
             completedTricks: playing.completedTricks,
             scoreDelta: delta,
             initialHands: openingHands(from: playing),
+            exchange: .init(declarer: context.declarer, talon: playing.talon, discard: playing.discard),
             settlement: settlement
         )
     }
@@ -328,6 +332,7 @@ struct PreferansScoring {
             completedTricks: playing.completedTricks,
             scoreDelta: delta,
             initialHands: openingHands(from: playing),
+            exchange: .init(declarer: context.declarer, talon: playing.talon, discard: playing.discard),
             settlement: settlement
         )
     }

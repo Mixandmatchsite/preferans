@@ -18,6 +18,7 @@ public struct CardFanView: View {
     public var talonCards: Set<Card>
     public var seat: PlayerID
     public var size: CardView.Size
+    private let scale: CGFloat
     /// Geometry namespace shared with the table so hand → trick movement
     /// can animate via matchedGeometryEffect. Disabled during the talon-
     /// merge to avoid SwiftUI keeping multiple geometry copies alive.
@@ -33,6 +34,7 @@ public struct CardFanView: View {
         talonCards: Set<Card> = [],
         seat: PlayerID,
         size: CardView.Size = .standard,
+        scale: CGFloat = 1,
         animationNamespace: Namespace.ID? = nil,
         onTap: ((Card) -> Void)? = nil,
         onDoubleTap: ((Card) -> Void)? = nil,
@@ -44,6 +46,7 @@ public struct CardFanView: View {
         self.talonCards = talonCards
         self.seat = seat
         self.size = size
+        self.scale = scale
         self.animationNamespace = animationNamespace
         self.onTap = onTap
         self.onDoubleTap = onDoubleTap
@@ -61,7 +64,8 @@ public struct CardFanView: View {
     }
 
     public var body: some View {
-        let dim = size.dimensions(for: theme.cards)
+        let base = size.dimensions(for: theme.cards)
+        let dim = CGSize(width: base.width * scale, height: base.height * scale)
         let height = CardFanLayout.height(cardHeight: dim.height)
         let slots = cards.enumerated().map { Slot(index: $0.offset, card: $0.element) }
         GeometryReader { geo in
@@ -92,6 +96,8 @@ public struct CardFanView: View {
                                                    isIdentified: card != nil, isPlayable: playable)
         let print = CardView(card: slot.card, isPlayable: playable, isSelected: card.map(selectedCards.contains) ?? false,
                              isTalon: talon, size: size, region: region, indexInRow: slot.index)
+            .scaleEffect(scale)
+            .frame(width: dim.width, height: dim.height)
         return ZStack(alignment: .topLeading) {
             Group {
                 if let card, let animationNamespace, talonCards.isEmpty {

@@ -19,12 +19,17 @@ import Foundation
 ///   collapses multi-action bot stretches into a single SwiftUI tick
 ///   and the user-visible UI never updates between them.
 ///
-/// - ``instant``: zero — only used by `BotMoveSpeed.instant`, the
-///   "Watch bots" demo path, where the user explicitly opts into having
-///   the engine race ahead with no pacing at all.
+/// - ``instant``: zero for the instant speed setting, the "Watch bots"
+///   demo and the passer's explicit "Play out now" choice.
 public enum BotPacing {
     /// Production default — applied when no test flag forces an override.
     public static let interactive: Duration = .milliseconds(500)
+
+    /// Keep all three cards visible while the whister controls the viewer's hand.
+    public static let delegatedTrickHold: Duration = .milliseconds(1500)
+
+    /// Minimum time between individual plays when the passer chooses to watch.
+    public static let watchedCard: Duration = .milliseconds(1500)
 
     /// The lobby's normal and slow reading speeds.
     public static let normal: Duration = .milliseconds(1200)
@@ -34,6 +39,6 @@ public enum BotPacing {
     /// present. Not used by manual sim runs.
     public static let testFast: Duration = .milliseconds(10)
 
-    /// Used by the `Watch bots` demo and the `Instant` picker option.
+    /// Skip pacing without skipping any bot decisions.
     public static let instant: Duration = .zero
 }

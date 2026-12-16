@@ -6,6 +6,7 @@ import PreferansEngine
 /// in `ProjectionGameScreen`; this component receives an explicit presentation
 /// snapshot so compact and regular layouts can choose their own card scale.
 struct ViewerHandRail: View {
+    @Environment(\.wideHandLayout) private var wideHands
     @Environment(\.tableTheme) private var theme
 
     let seat: SeatProjection
@@ -36,6 +37,7 @@ struct ViewerHandRail: View {
                     talonCards: talonCards,
                     seat: seat.player,
                     size: cardSize,
+                    scale: wideHands?.viewerScale ?? 1,
                     animationNamespace: animationNamespace,
                     onTap: onTap,
                     onDoubleTap: onDoubleTap,
@@ -54,7 +56,7 @@ struct ViewerHandRail: View {
             }
             namePlate
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, wideHands == nil ? 6 : 2)
         .padding(.horizontal, 4)
     }
 

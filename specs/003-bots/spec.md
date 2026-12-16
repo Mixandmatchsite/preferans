@@ -40,7 +40,7 @@ A player sits at a table with one to three bots (or watches four bots); bots act
 1. **Given** an all-pass deal with a hidden talon, **When** a hidden talon card is swapped with an opponent's card, **Then** the sampled worlds and the chosen card are identical (`testHiddenTalonWorldsAndDecisionsIgnoreTheRealHiddenCards`).
 2. **Given** a closed game seen by a defender (viewer north; east declares), **When** 64 worlds are sampled, **Then** each keeps the viewer's own hand, places the public talon only in the declarer's hand or discard, rehydrates as a valid engine, and the declarer's hidden hand varies (> 20 distinct) (`testClosedGameSamplesRespectThePublicExchangeAndRehydrate`).
 3. **Given** sampling yields no worlds, **When** the planner chooses, **Then** it picks the lowest of its own legal cards, never a card derived from real hidden hands (`testAnEmptySampleSetUsesOnlyTheViewersLegalCards`).
-4. **Given** a defender facing a last-trick settlement whose outcome depends on whether the declarer kept Q♥ or A♥, **When** the bot decides, **Then** it rejects in both worlds; **Given** every possible hidden card loses, **Then** it accepts (`testBotRejectsAnUncertainFinalSplitInBothHiddenWorlds`, `testDefenderAcceptsWhenEveryPossibleHiddenCardLoses`).
+4. **Given** a defender facing a last-trick settlement whose outcome depends on whether the declarer kept Q♥ or A♥, **When** the bot decides from its own information, **Then** it rejects in both worlds; **Given** every possible hidden card loses, **Then** it accepts (`testBotRejectsAnUncertainFinalSplitInBothHiddenWorlds`, `testDefenderAcceptsWhenEveryPossibleHiddenCardLoses`).
 5. **Given** open defence or an open 10-trick check, **Then** the exposed hands stay fixed in every sample (`testOpenDefenseKeepsBothDefendersVisibleToEverySeat`, `testTenTrickVerificationKeepsEveryHandVisible`).
 6. **Given** a player failed to follow a talon-led suit, **Then** no sample gives that player a card of that suit (`testOffSuitForehandIsKnownVoidInTheTalonLeadSuit`).
 
@@ -87,6 +87,7 @@ The lobby lets each bot seat pick difficulty (Casual / Seasoned / Expert) and te
 1. **Given** a misère settlement proposed at the opening lead, **When** a bot defender is on the clock, **Then** it rejects ("A bot defends rather than agreeing to a speculative settlement").
 2. **Given** the last trick is forced and the proposal equals the forced split, **Then** the bot accepts ("A bot agrees once the remaining trick is determined").
 3. **Given** a forced last trick with no proposal, **When** bots drive, **Then** they play the trick out (3 steps) and never propose a settlement ("Bot plays deterministic last trick instead of proposing settlement").
+4. **Given** an open single-whist contract with pooled defensive tricks, **When** a local human declarer has won two and can guarantee six more against best defence, **Then** the bot accepts eight, but not nine unless a seventh additional trick can be guaranteed.
 
 ---
 
@@ -119,7 +120,7 @@ After a bot bids, discards, declares, whists or chooses a defence mode, the app 
 ### Edge Cases
 
 - **Open single-whist (greedy) play**: when the passer's card is due, the lone whister's strategy decides and the action is sent for the passer (`controllingActor`). Bots therefore are asked for the *controller* seat (`DealState.currentActor` → `engine.controllingActor(of:)`).
-- **Settlement pending**: only the party on the clock is asked; bots accept iff the proposal equals `forcedSettlement(in:knownTo:)`, else reject. Bots never propose.
+- **Settlement pending**: only the party on the clock is asked. Bots accept forced results and provable open single-whist offers with pooled defensive scoring. The bounded proof treats an inconclusive search as a reason to keep playing. Bots never propose.
 - **Single legal card**: played immediately without sampling.
 - **Stalingrad 6♠**: the only legal whist call is whist; the strategy returns it even below its threshold.
 - **Totus**: bid only if the match uses `.dedicatedContract` and the best strain estimate + 2 ≥ 9; the app never enables dedicated totus.
@@ -186,7 +187,7 @@ After a bot bids, discards, declares, whists or chooses a defence mode, the app 
 
 - **FR-017**: Sampled worlds MUST keep fixed: the viewer's hand; hands of seats the viewer controls; both defenders' hands in open defence; every hand in an open 10-trick check (no whisters and no whist calls); misère defenders' hands once the declarer's opening lead has been made (or a defender leads); all played cards; revealed raspasy talon leads; the discard only when the viewer is the declarer (always empty in raspasy). — `DealSampler.samples`, `sampleOnce`; BotInformationTests.
 - **FR-018**: Sampled worlds MUST redistribute every other card among hidden seats (same hand sizes), the hidden discard and the unrevealed raspasy talon, subject to: inferred voids (a seat that failed to follow a lead suit is void in it, and also in trump if it neither followed nor trumped a non-trump lead); exchanged talon cards may only go to the declarer or the discard. — `DealSampler.inferredVoids`, `sampleOnce`; `testOffSuitForehandIsKnownVoidInTheTalonLeadSuit`, `testClosedGameSamplesRespectThePublicExchangeAndRehydrate`, `testFirstRaspasyLeadKeepsOnlyTheRevealedTalonCardFixed`, `testRevealedRaspasyLeadsRemainKnownAfterBothOpeningTricks`.
-- **FR-019**: Non-card decisions MUST read only the viewer's own cards (plus the talon the declarer receives), public auction/whist history, legal-move lists, rules and profile. Settlement responses MUST use `forcedSettlement(in:knownTo:)`. — `HeuristicStrategy`; `PreferansEngine.forcedSettlement(in:knownTo:)`; SettlementInformationTests.
+- **FR-019**: Non-card decisions MUST read only the viewer's own cards (plus the talon the declarer receives), public play and exposed cards, auction/whist history, legal-move lists, rules and profile. Settlement responses use `forcedSettlement(in:knownTo:)` or `canSettleOpenGame(_:knownTo:)`. A defending bot must prove an early claim across every possible hidden discard. In local play the human declarer may instead demonstrate the claim from their own open-table view; only the verdict is used to accept for the bot. Never accept on behalf of another human. See SettlementInformationTests.
 
 #### Explanations
 

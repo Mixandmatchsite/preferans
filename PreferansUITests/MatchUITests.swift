@@ -32,6 +32,56 @@ final class MatchUITests: XCTestCase {
         checkMatchEnd(accessibilityText: false, tied: true)
     }
 
+    func testReviewPlayedTrickAndDiscardBeforeAndAfterScore() {
+        let app = XCUIApplication()
+        app.disableUITestAnimations()
+        app.launchArguments += [
+            UITestFlags.viewerFollowsActor, UITestFlags.players, "north,east,south",
+            UITestFlags.firstDealer, "south", UITestFlags.dealScenario, "sortedDeck"
+        ]
+        app.launch()
+        let robot = MatchUIRobot(app: app)
+        print("[review] open six spades")
+        robot.startLocalTable()
+        robot.startNextDeal()
+        let contract = GameContract(6, .suit(.spades))
+        robot.bid(.bid(.game(contract)))
+        robot.bid(.pass)
+        robot.bid(.pass)
+        robot.takeTalon()
+        XCTAssertTrue(robot.discardFirstTwoVisibleCards())
+        robot.declareContract(contract)
+        robot.whist(.whist)
+        robot.whist(.pass)
+        robot.defenderMode(.open)
+        robot.waitForPhase("Play")
+        XCTAssertFalse(app.buttons[UIIdentifiers.dealShowResult].exists)
+        print("[review] play one trick and agree the rest")
+        for _ in 0..<3 { XCTAssertTrue(robot.playFirstPlayableHandCard(acceptanceTimeout: 1)) }
+        app.buttons[UIIdentifiers.buttonOfferSettlement].tap()
+        app.buttons[UIIdentifiers.buttonSubmitSettlement].tap()
+        app.buttons[UIIdentifiers.buttonAcceptSettlement].tap()
+        let show = app.buttons[UIIdentifiers.dealShowResult]
+        XCTAssertTrue(show.waitForExistence(timeout: 2))
+        XCTAssertFalse(app.staticTexts[UIIdentifiers.dealResultStatus].exists)
+        for player: PlayerID in ["north", "east", "south"] {
+            robot.waitForElement(UIIdentifiers.dealInitialHand(player))
+        }
+        robot.waitForElement(UIIdentifiers.dealDiscard)
+        show.tap()
+        robot.waitForPhase("Deal complete")
+        print("[review] reopen cards and inspect actual plays")
+        app.buttons[UIIdentifiers.dealInitialHandsToggle].tap()
+        robot.waitForElement(UIIdentifiers.dealDiscard)
+        app.segmentedControls[UIIdentifiers.dealTrickHistory].buttons.element(boundBy: 1).tap()
+        robot.waitForElement("dealResult.trick.1")
+        XCTAssertFalse(app.otherElements["dealResult.trick.2"].exists)
+        XCTAssertTrue(app.staticTexts["Remaining tricks agreed"].exists)
+        app.buttons[UIIdentifiers.buttonDismissSheet].tap()
+        robot.startNextDeal()
+        robot.waitForPhase("Bidding")
+    }
+
     func testOpenDefenseSettlementCancelRejectAcceptAndNextDeal() {
         checkSettlementFlow(misere: false, accessibilityText: false)
     }
@@ -138,6 +188,7 @@ final class MatchUITests: XCTestCase {
                 }
             }
         }
+        app.buttons[UIIdentifiers.dealShowResult].tap()
         robot.waitForPhase("Deal complete")
         XCTAssertEqual(app.staticTexts[UIIdentifiers.dealResultStatus].label.lowercased(), "agreed result")
         recorder.capture(name: "settlement-score", force: true)

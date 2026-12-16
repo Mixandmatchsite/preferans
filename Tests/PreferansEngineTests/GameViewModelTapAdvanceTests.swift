@@ -1,4 +1,5 @@
 import Clocks
+import Combine
 import Dependencies
 import XCTest
 @testable import PreferansApp
@@ -33,6 +34,91 @@ final class GameViewModelTapAdvanceTests: AppTestCase {
         if let defenderMode { model.send(.chooseDefenderMode(player: "east", mode: defenderMode)) }
     }
 
+    private func botDefense(mode: DefenderPlayMode = .open) throws -> GameViewModel {
+        let model = try makeModel(viewerPolicy: .pinned("south"))
+        let bot = HeuristicStrategy(planner: CardPlayPlanner(samples: 1))
+        model.botStrategies = ["north": bot, "east": bot]
+        model.botMoveDelay = BotPacing.instant
+        driveToPlay(model, defenderMode: mode)
+        XCTAssertNil(model.lastError)
+        return model
+    }
+
+    func testOnlyDelegatedBotDefenseOffersPlayback() throws {
+        let closed = try botDefense(mode: .closed)
+        XCTAssertNil(closed.delegatedPlayback)
+        let humanDeclarer = try makeModel(viewerPolicy: .pinned("south"))
+        humanDeclarer.botStrategies["east"] = InertStrategy()
+        driveToPlay(humanDeclarer, defenderMode: .open)
+        XCTAssertNil(humanDeclarer.delegatedPlayback)
+        let active = try makeModel(viewerPolicy: .pinned("north"))
+        active.botStrategies = ["south": InertStrategy(), "east": InertStrategy()]
+        driveToPlay(active, defenderMode: .open)
+        XCTAssertNil(active.delegatedPlayback)
+    }
+
+    private func finishedPlayback(_ model: GameViewModel) async throws -> DealResult {
+        let done = XCTestExpectation(description: "Bot deal finished")
+        let token = model.$delegatedPlayback.first(where: { $0 == nil }).sink { _ in done.fulfill() }
+        defer { token.cancel() }
+        let outcome = await XCTWaiter.fulfillment(of: [done], timeout: 5)
+        XCTAssertEqual(outcome, .completed)
+        let result = try XCTUnwrap({ () -> DealResult? in
+            guard case let .dealFinished(result) = model.engine.state else { return nil }
+            return result
+        }(), "Expected a scored deal after playback")
+        XCTAssertNil(model.delegatedPlayback)
+        XCTAssertNil(model.lastError)
+        XCTAssertEqual(result.completedTricks.count, 10)
+        XCTAssertNil(result.settlement)
+        return result
+    }
+
+    func testPlayOutAndWatchUseIdenticalBotMovesAndScore() async throws {
+        let fast = try botDefense()
+        XCTAssertEqual(fast.delegatedPlayback, .choosing(whister: "east"))
+        fast.playOutDeal()
+        let result = try await finishedPlayback(fast)
+        XCTAssertNil(fast.pendingAdvance)
+        XCTAssertTrue(result.shouldRevealCards)
+        let watched = try botDefense()
+        watched.watchDeal()
+        let watchedResult = try await finishedPlayback(watched)
+        XCTAssertEqual(result, watchedResult)
+        fast.startDeal()
+        XCTAssertNil(fast.delegatedPlayback)
+        XCTAssertEqual(fast.botMoveDelay, BotPacing.instant)
+    }
+
+    func testWatchWaitsForChoiceSlowsCardsAndCanSwitchToPlayOut() async throws {
+        let clock = TestClock()
+        try await withDependencies {
+            $0.continuousClock = clock
+        } operation: {
+            let model = try botDefense()
+            await clock.advance(by: .seconds(10))
+            XCTAssertEqual(model.delegatedPlayback, .choosing(whister: "east"))
+            XCTAssertTrue(model.displayProjection().currentTrick.isEmpty)
+            let firstCard = XCTestExpectation(description: "First watched card")
+            let token = model.$engine.first { engine in
+                guard case let .playing(play) = engine.state else { return false }
+                return play.currentTrick.count == 1
+            }.sink { _ in firstCard.fulfill() }
+            defer { token.cancel() }
+            model.watchDeal()
+            await clock.advance(by: .milliseconds(1499))
+            XCTAssertTrue(model.displayProjection().currentTrick.isEmpty)
+            await clock.advance(by: .milliseconds(1))
+            let outcome = await XCTWaiter.fulfillment(of: [firstCard], timeout: 2)
+            XCTAssertEqual(outcome, .completed)
+            let lead = try XCTUnwrap(model.displayProjection().currentTrick.first)
+            model.playOutDeal()
+            let result = try await finishedPlayback(model)
+            XCTAssertEqual(result.completedTricks.first?.plays.first, lead)
+            XCTAssertNil(model.pendingAdvance)
+        }
+    }
+
     func testDelegatedPasserDoesNotConfirmTricksButClosedPasserDoes() throws {
         for mode in [DefenderPlayMode.open, .closed] {
             let model = try makeModel(viewerPolicy: .pinned("south"))
@@ -41,8 +127,54 @@ final class GameViewModelTapAdvanceTests: AppTestCase {
             model.send(.playCard(player: "east", card: Card(.spades, .seven)))
             model.send(.playCard(player: "south", card: Card(.clubs, .seven)))
             XCTAssertNil(model.lastError)
-            XCTAssertEqual(model.pendingAdvance != nil, mode == .closed)
+            XCTAssertEqual(model.requiresAdvanceTap, mode == .closed)
+            XCTAssertEqual(model.displayProjection().currentTrick.count, 3)
         }
+    }
+
+    func testDelegatedPasserSeesEveryClosingCardForOneAndAHalfSeconds() async throws {
+        let clock = TestClock()
+        try await withDependencies {
+            $0.continuousClock = clock
+        } operation: {
+            try await verifyDelegatedTricks(clock: clock)
+        }
+    }
+
+    private func verifyDelegatedTricks(clock: TestClock<Duration>) async throws {
+        let model = try makeModel(viewerPolicy: .pinned("south"))
+        driveToPlay(model, defenderMode: .open)
+        model.botStrategies = ["north": InertStrategy(), "east": InertStrategy()]
+        model.botMoveDelay = .seconds(60)
+        model.idleHintDelay = .zero
+
+        for index in 0..<10 {
+            var cards: [CardPlay] = []
+            for _ in 0..<3 {
+                guard case let .playing(play) = model.engine.state else { return XCTFail("Expected play") }
+                let seat = play.currentPlayer
+                let actor = model.engine.controllingActor(of: seat)
+                let card = try XCTUnwrap(model.engine.legalCards(for: actor).min())
+                cards.append(CardPlay(player: seat, card: card))
+                model.send(.playCard(player: seat, card: card))
+                XCTAssertNil(model.lastError)
+                if cards.count < 3 { XCTAssertNil(model.pendingAdvance) }
+            }
+            XCTAssertNotNil(model.pendingAdvance?.trickWinner)
+            XCTAssertFalse(model.requiresAdvanceTap)
+            XCTAssertFalse(model.idleHintActive)
+            model.advance() // A stray tap must not sweep the cards early.
+            await clock.advance(by: .milliseconds(1499))
+            let frame = model.displayProjection()
+            guard case .playing = frame.phase else { return XCTFail("Result appeared too soon") }
+            XCTAssertEqual(frame.completedTrickCount, index)
+            XCTAssertEqual(frame.currentTrick, cards)
+            await clock.advance(by: .milliseconds(1))
+            await Task.yield()
+            XCTAssertNil(model.pendingAdvance)
+            XCTAssertTrue(model.displayProjection().currentTrick.isEmpty)
+        }
+        guard case .dealFinished = model.displayProjection().phase else { return XCTFail("Expected result") }
     }
 
     func testOnlyLegalCardPlaysOnceThenHoldsUntilTap() throws {
@@ -127,18 +259,28 @@ final class GameViewModelTapAdvanceTests: AppTestCase {
     func testForcedLastCardClosingTheDealHasOnlyTheTrickConfirmation() throws {
         let model = try makeModel(viewerPolicy: .followsActor)
         driveToPlay(model)
-        for _ in 0..<29 {
+        for _ in 0..<27 {
             guard case let .playing(play) = model.engine.state else { return XCTFail("Expected card play") }
             let card = try XCTUnwrap(model.engine.legalCards(for: play.currentPlayer).first)
             model.send(.playCard(player: play.currentPlayer, card: card))
             model.advance()
         }
-        guard case let .playing(last) = model.engine.state else { return XCTFail("Expected last trick") }
-        XCTAssertEqual(model.selectedViewer, last.currentPlayer)
-        let turn = try XCTUnwrap(ForcedCardTurn(model.projection()))
-        model.sendForcedCard(turn)
-        XCTAssertNotNil(model.pendingAdvance?.trickWinner)
-        XCTAssertTrue(turn.isAcknowledged(by: model.projection()))
+        var cards: [CardPlay] = []
+        for position in 1...3 {
+            guard case let .playing(last) = model.engine.state else { return XCTFail("Expected last trick") }
+            XCTAssertEqual(model.selectedViewer, last.currentPlayer)
+            let turn = try XCTUnwrap(ForcedCardTurn(model.projection()))
+            XCTAssertTrue(turn.isFinalTrick)
+            XCTAssertNil(turn.acknowledgementHold)
+            cards.append(turn.play)
+            model.sendForcedCard(turn)
+            XCTAssertNil(model.lastError)
+            XCTAssertEqual(model.displayProjection().currentTrick, cards)
+            XCTAssertEqual(model.requiresAdvanceTap, position == 3)
+            if position < 3 { XCTAssertNil(model.pendingAdvance) }
+        }
+        guard case let .dealFinished(result) = model.engine.state else { return XCTFail("Expected a complete deal") }
+        XCTAssertEqual(model.pendingAdvance?.finalTrickWinner, try XCTUnwrap(result.completedTricks.last).winner)
         model.advance()
         XCTAssertNil(model.pendingAdvance)
         guard case .dealFinished = model.displayProjection().phase else { return XCTFail("Expected scores") }
@@ -251,6 +393,7 @@ final class GameViewModelTapAdvanceTests: AppTestCase {
 
         XCTAssertEqual(hold.phaseOverride, openPhase)
         XCTAssertEqual(hold.completedTrickCountOverride, 9)
+        XCTAssertEqual(hold.finalTrickWinner, "west")
         XCTAssertEqual(hold.talonOverride, visibleTalon)
         XCTAssertEqual(hold.trickPlays, trick.tablePlays)
     }

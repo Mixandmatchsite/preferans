@@ -529,6 +529,22 @@ public enum DealResultKind: Equatable, Codable, Sendable {
 }
 
 public struct DealResult: Equatable, Codable, Sendable {
+    /// Published only after scoring. Earlier snapshots and all-pass deals
+    /// have no recorded exchange.
+    public struct Exchange: Equatable, Codable, Sendable {
+        public let declarer: PlayerID
+        public let talon: [Card]
+        public let discard: [Card]
+
+        init?(declarer: PlayerID, talon: [Card], discard: [Card]) {
+            guard talon.count == 2, discard.count == 2 else { return nil }
+            self.declarer = declarer
+            self.talon = talon
+            self.discard = discard
+        }
+    }
+
+    public let exchange: Exchange?
     public let kind: DealResultKind
     public let activePlayers: [PlayerID]
     public let trickCounts: [PlayerID: Int]
@@ -550,6 +566,7 @@ public struct DealResult: Equatable, Codable, Sendable {
         completedTricks: [Trick],
         scoreDelta: ScoreDelta,
         initialHands: [PlayerID: [Card]]? = nil,
+        exchange: Exchange? = nil,
         settlement: TrickSettlement? = nil
     ) {
         self.kind = kind
@@ -558,6 +575,7 @@ public struct DealResult: Equatable, Codable, Sendable {
         self.completedTricks = completedTricks
         self.scoreDelta = scoreDelta
         self.initialHands = initialHands
+        self.exchange = exchange
         self.settlement = settlement
     }
 
@@ -569,7 +587,8 @@ public struct DealResult: Equatable, Codable, Sendable {
         kind: DealResultKind,
         activePlayers: [PlayerID],
         scoreDelta: ScoreDelta,
-        initialHands: [PlayerID: [Card]]? = nil
+        initialHands: [PlayerID: [Card]]? = nil,
+        exchange: Exchange? = nil
     ) -> DealResult {
         DealResult(
             kind: kind,
@@ -577,7 +596,8 @@ public struct DealResult: Equatable, Codable, Sendable {
             trickCounts: activePlayers.dictionary(filledWith: 0),
             completedTricks: [],
             scoreDelta: scoreDelta,
-            initialHands: initialHands
+            initialHands: initialHands,
+            exchange: exchange
         )
     }
 
@@ -589,6 +609,7 @@ public struct DealResult: Equatable, Codable, Sendable {
             completedTricks: completedTricks,
             scoreDelta: scoreDelta,
             initialHands: initialHands,
+            exchange: exchange,
             settlement: settlement
         )
     }

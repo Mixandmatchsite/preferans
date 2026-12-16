@@ -62,6 +62,7 @@ public struct TableDisplayState {
 /// middle of the felt for the declarer to pick from.
 public struct TableView: View {
     @Environment(\.tableTheme) private var theme
+    @Environment(\.wideHandLayout) private var wideHands
 
     public var projection: PlayerGameProjection
     public var animationNamespace: Namespace.ID
@@ -259,6 +260,8 @@ public struct TableView: View {
                 // Active opponent seats positioned around the felt edge.
                 ForEach(layout.opponentSlots(opponents: active)) { slot in
                     let slotSize = layout.slotFrameSize(for: slot)
+                    let expanded = active.count == 2 ? wideHands : nil
+                    let frame = expanded?.opponentFrame(left: slot.position.x < 0.5, in: bounds)
                     let isDeemphasized = active.contains { $0.player != slot.seat.player && isOpenHand($0) }
                         && !isOpenHand(slot.seat)
                     OpponentSeatView(
@@ -278,10 +281,11 @@ public struct TableView: View {
                         onPlayCard: cardPlayHandler(for: slot.seat.player),
                         onDragCard: cardPlayHandler(for: slot.seat.player)
                     )
-                    .frame(width: slotSize.width,
-                           height: slotSize.height)
-                    .position(x: slot.position.x * bounds.width,
-                              y: slot.position.y * bounds.height)
+                    .environment(\.wideHandLayout, expanded)
+                    .frame(width: frame?.width ?? slotSize.width,
+                           height: frame?.height ?? slotSize.height)
+                    .position(x: frame?.midX ?? (slot.position.x * bounds.width),
+                              y: frame?.midY ?? (slot.position.y * bounds.height))
                 }
 
                 // Centered action banner (transient toast). Sits above the

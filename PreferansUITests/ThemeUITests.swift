@@ -125,11 +125,12 @@ final class ThemeUITests: XCTestCase {
         XCTAssertTrue(app.buttons[UIIdentifiers.buttonAcceptSettlement].waitForExistence(timeout: 2))
         recorder.capture(name: "theme-\(theme)-settlement-response", force: true)
         app.buttons[UIIdentifiers.buttonAcceptSettlement].tap()
+        app.buttons[UIIdentifiers.dealShowResult].tap()
         robot.waitForPhase("Deal complete")
         recorder.capture(name: "theme-\(theme)-result", force: true)
         app.buttons[UIIdentifiers.dealInitialHandsToggle].tap()
         recorder.capture(name: "theme-\(theme)-opening-hands", force: true)
-        app.buttons[UIIdentifiers.dealInitialHandsToggle].tap()
+        app.buttons[UIIdentifiers.buttonDismissSheet].tap()
 
         print("THEME \(theme): scores, activity, and rules")
         app.buttons[UIIdentifiers.buttonScoreSheet].tap()

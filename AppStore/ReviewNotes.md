@@ -1,4 +1,6 @@
-Preferans 1.0.4 (41)
+Preferans 1.0.7 (47)
+
+In a local game with bots, if you pass on defense and the sole whisting bot chooses open play, choose Watch play or Play out now. You can also finish quickly while watching. After play, inspect the hands, the declarer's discard when applicable, and the trick history. On a wide iPad, close the score panel to see larger cards. This update also improves bot responses to open-hand trick claims.
 
 CLUB PURCHASE AND RESTORE
 
@@ -16,7 +18,9 @@ Play online > enter a display name > Continue as Guest or Sign in with Apple. Op
 
 PRIVACY
 
-This build does not use advertising, Firebase Analytics, App Tracking Transparency or advertising identifiers. Account, gameplay, operational diagnostics and purchase verification data support app functionality, not tracking. The signed archive has no NSUserTrackingUsageDescription key. Preferans does not receive card or bank details from Apple. In Settings > Account > Delete online account, confirm to delete the online account. Deleting the game account does not cancel an Apple subscription.
+Firebase Analytics is off by default. Choose Continue without analytics to play without sharing, or Share usage analytics to opt in. You can change this in Settings > Usage analytics. Opting out stops collection and resets the analytics identifier. Analytics uses a pseudonymous app-instance ID, approximate location and limited usage events; we do not send the game account ID, player names, cards or invite links to Analytics. There is no cross-app tracking, ad targeting, IDFA access or ATT prompt. Other diagnostics are used for service operation, not tracking.
+
+To delete an online account, open Settings > Account > Delete online account and confirm. This does not cancel an Apple subscription. Apple handles billing.
 
 Privacy: https://guruofcards.com/apps/preferans/privacy/
 Terms: https://guruofcards.com/apps/preferans/terms/

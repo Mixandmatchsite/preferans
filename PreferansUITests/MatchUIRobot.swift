@@ -138,8 +138,7 @@ final class MatchUIRobot {
     @discardableResult
     func discardFirstTwoVisibleCards() -> Bool {
         _ = takeTalonIfPresent()
-        let predicate = NSPredicate(format: "identifier BEGINSWITH 'card.discardSelect.'")
-        let cards = app.buttons.matching(predicate)
+        let cards = discardTargets
         guard cards.element(boundBy: 0).exists,
               cards.element(boundBy: 1).exists else {
             return false
@@ -351,11 +350,16 @@ final class MatchUIRobot {
         button.tap()
     }
 
-    /// `CardView` always sets `.accessibilityAddTraits(.isButton)`, so cards
-    /// surface as buttons in the XCUI hierarchy. The hand is an overlapping
-    /// fan, so tap the exposed leading sliver instead of the card center.
+    // The print and its tap target can share an identifier. Only interactive
+    // targets carry the playability value, including during discard selection.
+    private var discardTargets: XCUIElementQuery {
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'card.discardSelect.' AND value IN {'Playable', 'Not playable'}"
+        ))
+    }
+
     private func tapCard(id: String, descriptor: String) {
-        let button = app.buttons[id]
+        let button = discardTargets.matching(identifier: id).firstMatch
         assertExists(button, "Card button for \(descriptor) (id: \(id)) never appeared.")
         button.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
     }

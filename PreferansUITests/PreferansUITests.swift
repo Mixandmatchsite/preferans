@@ -108,6 +108,41 @@ final class PreferansUITests: XCTestCase {
         XCTAssertEqual(toggle.frame.midX, fullWidthButtonX, accuracy: 3)
     }
 
+    func testWideIPadHandUsesSpaceFreedByScorePanel() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        let orientation = XCUIDevice.shared.orientation
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = orientation }
+        let app = launchedApp(extraArguments: manualThreePlayerHarness())
+        let robot = MatchUIRobot(app: app)
+        robot.startLocalTable()
+        robot.startNextDeal()
+        robot.waitForPhase("Bidding")
+        for _ in 0..<3 { robot.bid(.pass) }
+        robot.waitForPhase("Play")
+
+        let toggle = app.buttons[UIIdentifiers.toggleScoreSidebar]
+        let panel = app.scrollViews[UIIdentifiers.scoreSidebar]
+        let cards = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'card.hand.north.' AND value IN {'Playable', 'Not playable'}"
+        ))
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 2))
+        XCTAssertEqual(cards.count, 10)
+        let wide = cards.allElementsBoundByIndex.reduce(CGRect.null) { $0.union($1.frame) }
+        let window = app.windows.firstMatch.frame
+        XCTAssertTrue(window.contains(wide))
+        XCTAssertGreaterThan(wide.width, window.width * 0.75)
+        toggle.tap()
+        XCTAssertTrue(panel.waitForExistence(timeout: 2))
+        let compact = cards.firstMatch.frame
+        XCTAssertGreaterThan(wide.height, compact.height * 1.25)
+        XCTAssertGreaterThan(wide.maxY, compact.maxY)
+        toggle.tap()
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 2))
+        XCTAssertEqual(cards.firstMatch.frame.height, wide.height, accuracy: 2)
+        XCTAssertTrue(robot.playFirstPlayableHandCard(acceptanceTimeout: 1.5))
+    }
+
     func testFourPlayerRosterAddsSeat() {
         let app = launchedApp()
         let robot = MatchUIRobot(app: app)

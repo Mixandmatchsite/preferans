@@ -455,6 +455,7 @@ final class RedesignScreenshotTests: XCTestCase {
         let human = robot.currentViewer()
         XCTAssertEqual(human, "Neo")
         for i in 0..<60 {
+            if robot.tapIfPresent(UIIdentifiers.dealShowResult) { continue }
             let phase = app.staticTexts[UIIdentifiers.phaseTitle].label
             let trickMilestone = [0, 1, 5, 9, 10].last { $0 <= humanCardsPlayed } ?? 0
             recorder.capture(
@@ -638,7 +639,7 @@ final class RedesignScreenshotTests: XCTestCase {
         // query avoids three separate screen snapshots on every result poll.
         let nextStep = app.buttons.matching(NSPredicate(
             format: "identifier IN %@",
-            [UIIdentifiers.buttonStartDeal, UIIdentifiers.buttonBackToLobby]
+            [UIIdentifiers.buttonStartDeal, UIIdentifiers.buttonBackToLobby, UIIdentifiers.dealShowResult]
         )).firstMatch
         let deadline = Date().addingTimeInterval(50)
         var completedDeals = 0
@@ -652,6 +653,7 @@ final class RedesignScreenshotTests: XCTestCase {
                 XCTFail("Bot deal \(deal) did not return a result within the remaining \(budget)s: \(robot.labelIfExists(UIIdentifiers.phaseTitle))")
                 return
             }
+            robot.tapIfPresent(UIIdentifiers.dealShowResult)
             completedDeals = deal
             print("[watch-match] four seats, deal \(deal) scored; \(robot.labelIfExists(UIIdentifiers.phaseTitle))")
             XCTAssertNil(robot.errorBanner())

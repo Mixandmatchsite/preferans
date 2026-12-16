@@ -91,14 +91,20 @@ extension ProjectionGameScreen {
     }
 
     private var phaseChip: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(Localized.phaseTitle(projection.phase))
+        let finalWinner = pendingAdvance?.finalTrickWinner
+        return VStack(alignment: .leading, spacing: 2) {
+            (finalWinner == nil ? Text(Localized.phaseTitle(projection.phase)) : Text("Deal complete"))
                 .font(.caption.weight(.bold))
-                // Phase name is orientation, not an action — cream, not gold.
-                .foregroundStyle(theme.textPrimary)
+                .foregroundStyle(finalWinner == nil ? theme.textPrimary : theme.accentStrong)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier(UIIdentifiers.phaseTitle)
-            if let winner = pendingAdvance?.trickWinner {
+            if let finalWinner {
+                Text("Last trick: \(projection.displayName(for: finalWinner))")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(theme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier(UIIdentifiers.phaseMessage)
+            } else if let winner = pendingAdvance?.trickWinner {
                 Text("\(projection.displayName(for: winner)) took the trick")
                     .font(.caption)
                     .foregroundStyle(theme.textSecondary)

@@ -9,6 +9,7 @@ import PreferansEngine
 /// second row so the seat footprint stays compact and readable from the
 /// viewer's perspective regardless of where the seat sits at the table.
 public struct OpponentSeatView: View {
+    @Environment(\.wideHandLayout) private var wideHands
     @Environment(\.tableTheme) private var theme
 
     public var seat: SeatProjection
@@ -322,7 +323,7 @@ public struct OpponentSeatView: View {
         )
         return StackedCardRows(
             rows: openHandRows(seat.hand),
-            rowHeight: CardFanLayout.height(cardHeight: cardSize.dimensions.height)
+            rowHeight: CardFanLayout.height(cardHeight: cardSize.dimensions.height * (wideHands?.opponentScale ?? 1))
         ) { row, _ in
             CardFanView(
                 cards: row,
@@ -330,6 +331,7 @@ public struct OpponentSeatView: View {
                 selectedCards: selectedCards,
                 seat: seat.player,
                 size: cardSize,
+                scale: wideHands?.opponentScale ?? 1,
                 onTap: onSelectCard,
                 onDoubleTap: onPlayCard,
                 onDragEnded: onDragCard
@@ -365,6 +367,7 @@ public struct OpponentSeatView: View {
         let sorted = known
             .sortedForTableDisplay(order: cardSuitOrder)
             .map { ProjectedCard.known($0) } + hidden
+        if wideHands != nil && sorted.count <= 6 { return [sorted] }
         return CardRowsLayout.rows(sorted)
     }
 }

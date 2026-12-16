@@ -7,6 +7,7 @@ struct ForcedCardTurn: Equatable {
     let sequence: Int
     let viewer: PlayerID
     let play: CardPlay
+    let isFinalTrick: Bool
 
     init?(_ projection: PlayerGameProjection) {
         guard case let .playing(current, _, _) = projection.phase,
@@ -18,6 +19,7 @@ struct ForcedCardTurn: Equatable {
         sequence = projection.sequence
         viewer = projection.viewer
         play = CardPlay(player: current, card: card)
+        isFinalTrick = projection.completedTrickCount == AdvancePresentation.beforeFinalTrick
     }
 
     var action: PreferansAction { .playCard(player: play.player, card: play.card) }
@@ -27,15 +29,19 @@ struct ForcedCardTurn: Equatable {
             && (projection.currentTrick.contains(play) || projection.lastCompletedTrick?.plays.contains(play) == true)
     }
 
-    var acknowledgementHold: PendingAdvance {
-        PendingAdvance(waitingOn: viewer, trickPlays: nil, trickWinner: nil,
-                       phaseOverride: nil, completedTrickCountOverride: nil)
+    var acknowledgementHold: PendingAdvance? {
+        // On the last trick, pause only once all three cards are visible.
+        guard !isFinalTrick else { return nil }
+        return PendingAdvance(waitingOn: viewer, trickPlays: nil, trickWinner: nil,
+                              phaseOverride: nil, completedTrickCountOverride: nil)
     }
 }
 
 /// Shared presentation policy for the beat between authoritative card play
 /// and the table sweeping a completed trick.
 enum AdvancePresentation {
+    static let beforeFinalTrick = 9
+
     /// Build a hold from the exact viewer projection that preceded the closing
     /// card. Using that projection preserves open-hand visibility, actor state,
     /// trick numbering, and public talon knowledge without reconstructing any
@@ -109,6 +115,10 @@ extension PlayerGameProjection {
 /// When non-nil, the rendered table stays on a completed public beat while the
 /// authoritative engine or host projection remains fully advanced.
 public struct PendingAdvance: Equatable, Sendable {
+    var finalTrickWinner: PlayerID? {
+        completedTrickCountOverride == AdvancePresentation.beforeFinalTrick ? trickWinner : nil
+    }
+
     /// Seat whose on-screen table is holding the beat.
     public let waitingOn: PlayerID
     /// When set, render these plays as the current trick on the felt.

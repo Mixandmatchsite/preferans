@@ -8,6 +8,35 @@ import PreferansEngine
 /// silently switching to the phone UI.
 typealias ProjectionGameLayoutPolicy = TableComposition
 
+/// Extra space reclaimed by closing the iPad score panel during play.
+struct WideHandLayout: Equatable {
+    let viewerScale: CGFloat
+    let opponentScale: CGFloat
+
+    init?(size: CGSize) {
+        guard size.width >= 900, size.height >= 660 else { return nil }
+        let card = CardView.Size.large.dimensions
+        viewerScale = min(1.85, size.width * 0.091 / card.width, size.height * 0.20 / card.height)
+        opponentScale = min(1.4, size.width * 0.076 / card.width, size.height * 0.16 / card.height)
+    }
+
+    func opponentFrame(left: Bool, in bounds: CGSize) -> CGRect {
+        // Reserve the middle of the felt for the current trick, even when
+        // just one opponent has exposed cards.
+        let width = bounds.width * 0.36
+        let height = min(bounds.height, 96 + 1.45 * CardFanLayout.height(
+            cardHeight: CardView.Size.large.dimensions.height * opponentScale
+        ))
+        return CGRect(x: bounds.width * (left ? 0.04 : 0.60),
+                      y: max(0, bounds.height * 0.35 - height / 2),
+                      width: width, height: height)
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var wideHandLayout: WideHandLayout? = nil
+}
+
 /// Preferans's seat ring over the shared `SeatRingLayout`: slots keep the
 /// opponent's full `SeatProjection`, and a seat counts as open when any of its
 /// cards is face up.

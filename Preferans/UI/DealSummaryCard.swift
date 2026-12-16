@@ -7,9 +7,7 @@ import PreferansEngine
 /// the score explanation never gets squeezed into a narrow pane.
 typealias DealSummaryLayoutPolicy = TwoRegionLayoutPolicy
 
-/// Rich centered card shown when a deal has just been scored. Its disclosure
-/// state belongs to this deal-scoped surface, so leaving the phase destroys
-/// the state instead of leaking "show opening hands" into a later deal.
+/// Outcome and accounting after the player has reviewed the deal.
 struct DealSummaryCard: View {
     @Environment(\.tableTheme) private var theme
 
@@ -18,7 +16,6 @@ struct DealSummaryCard: View {
     let cardSuitOrder: CardSuitDisplayOrder
     let onAdvance: (() -> Void)?
 
-    @State private var showInitialHands = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -106,9 +103,7 @@ struct DealSummaryCard: View {
                 rules: projection.rules,
                 displayName: projection.displayName(for:)
             )
-            if let initialHands = result.initialHands, !initialHands.isEmpty {
-                openingHandsDisclosure(hands: initialHands, activePlayers: result.activePlayers)
-            }
+            DealDetailsButton(result: result, projection: projection, order: cardSuitOrder)
             if let onAdvance, projection.legal.canStartDeal {
                 Button {
                     onAdvance()
@@ -124,75 +119,6 @@ struct DealSummaryCard: View {
                 .accessibilityIdentifier(UIIdentifiers.buttonStartDeal)
             }
         }
-    }
-
-    private func openingHandsDisclosure(
-        hands: [PlayerID: [Card]],
-        activePlayers: [PlayerID]
-    ) -> some View {
-        VStack(spacing: 8) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.18)) {
-                    showInitialHands.toggle()
-                }
-            } label: {
-                // Two literals, not a ternary: a ternary inside Label() types
-                // as String and silently opts the copy out of localization.
-                Group {
-                    if showInitialHands {
-                        Label("Hide opening hands", systemImage: "eye.slash.fill")
-                    } else {
-                        Label("Show opening hands", systemImage: "eye.fill")
-                    }
-                }
-                .font(.caption.weight(.semibold))
-                .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 220)
-            }
-            .buttonStyle(.feltSecondary)
-            .accessibilityIdentifier(UIIdentifiers.dealInitialHandsToggle)
-
-            if showInitialHands {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(activePlayers, id: \.self) { player in
-                            openingHandRow(player: player, cards: hands[player] ?? [])
-                        }
-                    }
-                    .padding(.vertical, 2)
-                }
-                .frame(maxHeight: 250)
-                .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-        }
-    }
-
-    private func openingHandRow(player: PlayerID, cards: [Card]) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(projection.displayName(for: player))
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(player == projection.viewer ? theme.accentStrong : theme.textSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(Array(openingHandRows(cards).enumerated()), id: \.offset) { _, row in
-                    HStack(spacing: 4) {
-                        ForEach(row, id: \.self) { card in
-                            CardView(
-                                card: .known(card),
-                                size: .compact,
-                                region: .hand(seat: player)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(UIIdentifiers.dealInitialHand(player))
-    }
-
-    private func openingHandRows(_ cards: [Card]) -> [[Card]] {
-        DealSummaryPresentation.openingHandRows(cards, order: cardSuitOrder)
     }
 
     private var dealSummaryBackground: some View {

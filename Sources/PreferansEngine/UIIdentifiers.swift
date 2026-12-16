@@ -328,6 +328,11 @@ public enum UIIdentifiers {
     public static let dealResultContract = "dealResult.contract"
     public static let dealResultTricks   = "dealResult.tricks"
     public static let dealInitialHandsToggle = "dealResult.initialHands.toggle"
+    public static let dealShowResult = "dealResult.showResult"
+    public static let playOutDeal = "deal.playOut"
+    public static let watchDeal = "deal.watch"
+    public static let dealDiscard = "dealResult.discard"
+    public static let dealTrickHistory = "dealResult.trickHistory"
     public static let dealScoreDelta = "dealResult.scoreDelta"
     public static func dealBalanceDelta(_ player: PlayerID) -> String { "dealResult.balance.\(player)" }
     public static func dealInitialHand(_ player: PlayerID) -> String {
